@@ -1426,8 +1426,8 @@
         const isNear = state.nearbyMirror && state.nearbyMirror.id === m.id;
         ctx.save();
 
-        // Subtle protractor arc behind pedestal showing rotatable range
-        if (isActive || isNear) {
+        // Subtle protractor arc behind adjustable pedestals showing rotatable range
+        if (!m.fixed && (isActive || isNear)) {
           const arcAlpha = isActive ? 0.58 : 0.28;
           ctx.strokeStyle = `rgba(247, 217, 150, ${arcAlpha})`;
           ctx.lineWidth = 2;
@@ -1446,39 +1446,62 @@
           ctx.stroke();
         }
 
-        // Stone-and-bronze pedestal base
-        const baseY = m.pedestalBaseY;
-        ctx.fillStyle = '#573a2c';
-        ctx.fillRect(m.x - 30, baseY - 14, 60, 14);
-        ctx.fillStyle = '#8b5e3f';
-        ctx.fillRect(m.x - 22, baseY - 56, 44, 42);
-        // Bronze yoke cradling the mirror pivot
-        ctx.strokeStyle = '#b4874b';
-        ctx.lineWidth = 7;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(m.x - 32, m.y);
-        ctx.quadraticCurveTo(m.x - 28, baseY - 36, m.x, baseY - 36);
-        ctx.quadraticCurveTo(m.x + 28, baseY - 36, m.x + 32, m.y);
-        ctx.stroke();
+        // Fixed overhead ceiling mount bracket OR classic standing pedestal
+        if (m.ceilingMount) {
+          const topY = m.mountTopY || 120;
+          ctx.fillStyle = '#4e3325';
+          ctx.fillRect(m.x - 16, topY, 32, m.y - topY - 12);
+          ctx.fillStyle = '#8b683b';
+          ctx.fillRect(m.x - 24, topY, 48, 12);
+          // Bronze fixed cradle yoke dropping from ceiling
+          ctx.strokeStyle = '#b4874b';
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(m.x - 32, m.y);
+          ctx.quadraticCurveTo(m.x - 28, m.y - 30, m.x, m.y - 30);
+          ctx.quadraticCurveTo(m.x + 28, m.y - 30, m.x + 32, m.y);
+          ctx.stroke();
+          // Bolted brass collar indicating locked reflection point
+          ctx.fillStyle = m.isLit ? '#f4c86c' : '#85653b';
+          ctx.beginPath();
+          ctx.arc(m.x, m.y - 26, 9, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Stone-and-bronze pedestal base
+          const baseY = m.pedestalBaseY;
+          ctx.fillStyle = '#573a2c';
+          ctx.fillRect(m.x - 30, baseY - 14, 60, 14);
+          ctx.fillStyle = '#8b5e3f';
+          ctx.fillRect(m.x - 22, baseY - 56, 44, 42);
+          // Bronze yoke cradling the mirror pivot
+          ctx.strokeStyle = '#b4874b';
+          ctx.lineWidth = 7;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(m.x - 32, m.y);
+          ctx.quadraticCurveTo(m.x - 28, baseY - 36, m.x, baseY - 36);
+          ctx.quadraticCurveTo(m.x + 28, baseY - 36, m.x + 32, m.y);
+          ctx.stroke();
 
-        // Spinning bronze gear wheel attached to pedestal side
-        ctx.save();
-        ctx.translate(m.x, baseY - 34);
-        ctx.rotate(m.angle * 3.0);
-        ctx.fillStyle = isActive ? '#e3b366' : '#9c7542';
-        ctx.beginPath();
-        ctx.arc(0, 0, 14, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#2d1c15';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(-11, 0);
-        ctx.lineTo(11, 0);
-        ctx.moveTo(0, -11);
-        ctx.lineTo(0, 11);
-        ctx.stroke();
-        ctx.restore();
+          // Spinning bronze gear wheel attached to pedestal side
+          ctx.save();
+          ctx.translate(m.x, baseY - 34);
+          ctx.rotate(m.angle * 3.0);
+          ctx.fillStyle = isActive ? '#e3b366' : '#9c7542';
+          ctx.beginPath();
+          ctx.arc(0, 0, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#2d1c15';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-11, 0);
+          ctx.lineTo(11, 0);
+          ctx.moveTo(0, -11);
+          ctx.lineTo(0, 11);
+          ctx.stroke();
+          ctx.restore();
+        }
 
         // Rotatable heliostat mirror dish assembly
         ctx.save();

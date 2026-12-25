@@ -118,7 +118,8 @@
     const game = new window.CH.WorkshopGame(el('game-canvas'), ui, {
       initialPhase: config.phase,
       initialMode: autoPlay ? 'playing' : 'title',
-      onNavigate(targetPhase) {
+      levelFactory: config.levelFactory,
+      onNavigate: config.onNavigate || function (targetPhase) {
         window.location.href = `phase${targetPhase}.html?autoplay=1`;
       },
     });

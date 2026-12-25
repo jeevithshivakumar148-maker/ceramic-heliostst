@@ -107,7 +107,9 @@
 
     loadPhase(phaseNum, nextMode = 'playing') {
       this.phase = phaseNum;
-      if (phaseNum === 6) {
+      if (this.options && typeof this.options.levelFactory === 'function') {
+        this.level = this.options.levelFactory();
+      } else if (phaseNum === 6) {
         this.level = window.CH.createLevel1Phase6();
       } else if (phaseNum === 5) {
         this.level = window.CH.createLevel1Phase5();
@@ -365,12 +367,13 @@
         }
       });
 
-      // Allow intuitive direct mouse/touch dragging on the Bronze Heliostat Mirror!
+      // Allow intuitive direct mouse/touch dragging on adjustable Bronze Heliostat Mirrors!
       this.canvas.addEventListener('pointerdown', (e) => {
         if (this.mode !== 'playing' || !this.level.mirrors) return;
         this.audio.unlock();
         const wp = this._screenToWorld(e.clientX, e.clientY);
         for (const m of this.level.mirrors) {
+          if (m.fixed) continue;
           if (Math.hypot(wp.x - m.x, wp.y - m.y) <= m.radius + 48) {
             this.activeMirror = m;
             this.pointerDraggingMirror = true;
@@ -1332,6 +1335,7 @@
       this.nearbyMirror = null;
       if (this.level.mirrors) {
         for (const m of this.level.mirrors) {
+          if (m.fixed) continue;
           if (Math.hypot(cx - m.x, cy - (m.y + 34)) < 98) {
             this.nearbyMirror = m;
             break;
@@ -1379,6 +1383,7 @@
         const collected = this.level.shards.filter((s) => s.collected).length;
         const requiredSeals = (this.level.receptors || []).filter((r) => r.required);
         const litSeals = requiredSeals.filter((r) => r.active).length;
+        const litMirrors = (this.level.mirrors || []).filter((m) => m.isLit).length;
         const requiredCircuits = (this.level.polarityCircuits || []).filter((c) => c.required);
         const litCircuits = requiredCircuits.filter((c) => c.active).length;
         const bridges = this.level.polarityBridges || [];
@@ -1390,6 +1395,7 @@
           jumps: this.jumps,
           pots: this.potsNudged,
           seals: `${litSeals} / ${requiredSeals.length}`,
+          litMirrors: `${litMirrors} / ${(this.level.mirrors || []).length}`,
           circuits: `${litCircuits} / ${requiredCircuits.length}`,
           bridges: `${builtBridges} / ${bridges.length}`,
           bondsMade: this.polarityConnectionsMade,
@@ -1421,10 +1427,11 @@
       let focusX = this.player.x + this.player.w / 2 + this.player.facing * 70;
       let focusY = this.player.y - 36;
 
-      // In Phase 2/3/6 while rotating a mirror, shift sightline eastward toward the next target!
+      // In Phase 2/3/6/L2 while rotating a mirror, shift sightline eastward toward the next target!
       if (this.activeMirror) {
-        focusX = this.activeMirror.x + ((this.phase === 3 || this.phase === 6) ? 280 : 210);
-        focusY = (this.phase === 3 || this.phase === 6) ? 355 : 390;
+        const wideLook = this.phase === 3 || this.phase === 6 || (this.level && this.level.wideMirrorLook);
+        focusX = this.activeMirror.x + (wideLook ? 290 : 210);
+        focusY = wideLook ? 355 : 390;
       } else if (this.mode === 'title' && this.phase === 1) {
         focusX = 520 + Math.sin(this.elapsed * 0.25) * 140;
       }
@@ -1547,6 +1554,7 @@
       const collected = this.level.shards.filter((s) => s.collected).length;
       const requiredSeals = (this.level.receptors || []).filter((r) => r.required);
       const litSeals = requiredSeals.filter((r) => r.active).length;
+      const litMirrors = (this.level.mirrors || []).filter((m) => m.isLit).length;
       const requiredCircuits = (this.level.polarityCircuits || []).filter((c) => c.required);
       const litCircuits = requiredCircuits.filter((c) => c.active).length;
       const bridges = this.level.polarityBridges || [];
@@ -1558,12 +1566,18 @@
         0,
         1
       );
+      const sealCount = this.level.hudSealMode === 'mirrors'
+        ? litMirrors
+        : ((this.phase === 5 || this.phase === 6) ? builtBridges : (this.phase === 4 ? litCircuits : litSeals));
+      const sealMax = this.level.hudSealMode === 'mirrors'
+        ? (this.level.mirrors || []).length
+        : ((this.phase === 5 || this.phase === 6) ? bridges.length : (this.phase === 4 ? requiredCircuits.length : requiredSeals.length));
       this.ui.updateHUD({
         phase: this.phase,
         shards: collected,
         totalShards: this.level.shards.length,
-        seals: (this.phase === 5 || this.phase === 6) ? builtBridges : (this.phase === 4 ? litCircuits : litSeals),
-        totalSeals: (this.phase === 5 || this.phase === 6) ? bridges.length : (this.phase === 4 ? requiredCircuits.length : requiredSeals.length),
+        seals: sealCount,
+        totalSeals: sealMax,
         collectorCharge,
         progress,
       });

@@ -1,0 +1,57 @@
+/* Level 2 · Phase 1 — Multiple Mirror Mounts (Sapphire & Burnished Gold Theme) */
+.l2-phase-1 {
+  --phase-accent: #52a6d8;
+  --phase-accent-deep: #245f8a;
+  --phase-gold: #f5cd70;
+  --phase-glow: rgba(82, 166, 216, 0.38);
+  --phase-hud-bg: rgba(14, 24, 36, 0.76);
+}
+
+.l2-phase-1 .hud-badge,
+.l2-phase-1 .hud-shards,
+.l2-phase-1 .hud-seals,
+.l2-phase-1 .hud-collector,
+.l2-phase-1 .hud-progress-wrap,
+.l2-phase-1 .phase-tabs,
+.l2-phase-1 .icon-btn,
+.l2-phase-1 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 46%, transparent);
+}
+
+.l2-phase-1 .hud-eyebrow,
+.l2-phase-1 .title-kicker,
+.l2-phase-1 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l2-phase-1 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(24, 38, 56, 0.92), rgba(14, 21, 32, 0.95));
+  border-color: color-mix(in srgb, var(--phase-accent) 55%, transparent);
+  box-shadow: 0 24px 64px rgba(4, 10, 18, 0.68), 0 0 44px var(--phase-glow), inset 0 1px 0 rgba(214, 236, 255, 0.16);
+}
+
+.l2-phase-1 .btn-primary,
+.l2-phase-1 .phase-tab.active {
+  background: linear-gradient(180deg, #e8b954, #a96d22);
+  border-color: rgba(255, 242, 198, 0.6);
+  color: #21150d;
+  box-shadow: 0 8px 24px rgba(232, 185, 84, 0.36);
+}
+
+.l2-phase-1 .btn-primary:hover {
+  background: linear-gradient(180deg, #f5cb6e, #bd7d29);
+}
+
+.l2-phase-1 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent), var(--phase-gold));
+}
+
+.l2-phase-1 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l2-phase-1 .mirror-dial {
+  border-color: rgba(114, 192, 238, 0.65);
+  box-shadow: 0 12px 32px rgba(4, 10, 18, 0.55), 0 0 24px rgba(82, 166, 216, 0.24);
+}
