@@ -1,0 +1,71 @@
+/* Level 3 · Phase 5 — Bridge and Sunlight (Teal Glaze & Solar Gold Theme) */
+.l3-phase-5 {
+  --phase-accent: #3cb3a9;
+  --phase-accent-deep: #1b635e;
+  --phase-gold: #f6cf76;
+  --phase-glow: rgba(60, 179, 169, 0.38);
+  --phase-hud-bg: rgba(12, 26, 26, 0.82);
+}
+
+.l3-phase-5 .hud-badge,
+.l3-phase-5 .hud-shards,
+.l3-phase-5 .hud-seals,
+.l3-phase-5 .hud-collector,
+.l3-phase-5 .hud-progress-wrap,
+.l3-phase-5 .phase-tabs,
+.l3-phase-5 .icon-btn,
+.l3-phase-5 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 52%, transparent);
+}
+
+.l3-phase-5 .pair-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #e45c4b 0%, #4c9be8 100%);
+  color: #fffaf4;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l3-phase-5 .hud-eyebrow,
+.l3-phase-5 .title-kicker,
+.l3-phase-5 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l3-phase-5 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(18, 40, 40, 0.94), rgba(10, 20, 20, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 58%, transparent);
+  box-shadow: 0 24px 66px rgba(3, 12, 12, 0.72), 0 0 46px var(--phase-glow), inset 0 1px 0 rgba(202, 248, 242, 0.16);
+}
+
+.l3-phase-5 .btn-primary,
+.l3-phase-5 .phase-tab.active {
+  background: linear-gradient(180deg, #f2bd4e, #a86819);
+  border-color: rgba(255, 240, 198, 0.6);
+  color: #201408;
+  box-shadow: 0 8px 24px rgba(242, 189, 78, 0.36);
+}
+
+.l3-phase-5 .btn-primary:hover {
+  background: linear-gradient(180deg, #ffd06a, #bd7722);
+}
+
+.l3-phase-5 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent), var(--phase-gold));
+}
+
+.l3-phase-5 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l3-phase-5 .mirror-dial {
+  border-color: rgba(60, 179, 169, 0.68);
+  box-shadow: 0 12px 32px rgba(3, 12, 12, 0.56), 0 0 24px rgba(60, 179, 169, 0.25);
+}

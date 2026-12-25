@@ -3,12 +3,12 @@
   window.CH.bootPhasePage({
     phase: 4,
     name: 'Level 3 Phase 4 — Multiple Gap Challenge',
-    nextPage: 'index.html',
+    nextPage: 'level3_phase5.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel3Phase4();
     },
     onNavigate: function (targetPhase) {
-      if (targetPhase >= 1 && targetPhase <= 4) {
+      if (targetPhase >= 1 && targetPhase <= 5) {
         window.location.href = `level3_phase${targetPhase}.html?autoplay=1`;
       } else {
         window.location.href = 'index.html';
