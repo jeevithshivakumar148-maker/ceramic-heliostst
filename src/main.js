@@ -19,6 +19,7 @@
   const btnP1 = el('btn-p1');
   const btnP2 = el('btn-p2');
   const btnP3 = el('btn-p3');
+  const btnP4 = el('btn-p4');
 
   const titleOverlay = el('title-overlay');
   const inspectOverlay = el('inspect-overlay');
@@ -54,8 +55,16 @@
       btnP1.classList.toggle('active', phase === 1);
       btnP2.classList.toggle('active', phase === 2);
       btnP3.classList.toggle('active', phase === 3);
+      btnP4.classList.toggle('active', phase === 4);
 
-      if (phase === 3) {
+      if (phase === 4) {
+        hudEyebrow.textContent = 'Level 1 · Phase 4';
+        hudTitle.textContent = 'Polarity Sanctum';
+        progressLabel.textContent = 'To Inner Gate';
+        hudSeals.classList.remove('hidden');
+        hudSeals.title = 'Polarity Circuits Connected';
+        hudCollector.classList.add('hidden');
+      } else if (phase === 3) {
         hudEyebrow.textContent = 'Level 1 · Phase 3';
         hudTitle.textContent = 'First Collector Hall';
         progressLabel.textContent = 'To Kiln Core';
@@ -79,7 +88,7 @@
     updateHUD({ phase, shards, totalShards, seals, totalSeals, collectorCharge, progress }) {
       shardCount.textContent = String(shards);
       shardTotal.textContent = String(totalShards);
-      if (phase === 2) {
+      if (phase === 2 || phase === 4) {
         sealCount.textContent = String(seals);
         sealTotal.textContent = String(totalSeals);
       } else if (phase === 3) {
@@ -150,16 +159,26 @@
         el('stat-jumps').textContent = stats.seals;
         el('stat-pots').textContent = `${stats.angleChanges}°`;
         btnNext.textContent = 'Next: First Collector';
-      } else {
-        el('complete-eyebrow').textContent = 'Level 1 Complete';
+      } else if (stats.phase === 3) {
+        el('complete-eyebrow').textContent = 'Phase 3 Complete';
         el('complete-title').textContent = 'The First Collector Ignites';
         el('complete-body').textContent =
-          'Your two-mirror sunlight relay spun the First Solar Collector to life, surging golden heat through the ancient copper conduits and awakening the Kiln Core!';
+          'Your two-mirror sunlight relay spun the First Solar Collector to life, surging golden heat through the copper conduits and opening the way to the Polarity Sanctum.';
         el('stat-third-label').textContent = 'Collector';
         el('stat-fourth-label').textContent = 'Arc Turned';
         el('stat-jumps').textContent = '100%';
         el('stat-pots').textContent = `${stats.angleChanges}°`;
-        btnNext.textContent = 'Back to Phase 1';
+        btnNext.textContent = 'Next: Polarity Blocks';
+      } else {
+        el('complete-eyebrow').textContent = 'Level 1 Complete';
+        el('complete-title').textContent = 'Polarity Mastered';
+        el('complete-body').textContent =
+          'By pairing Red Positive (+) and Blue Negative (−) glaze blocks into living alternating chains, you energized the ancient polarity gate and completed Level 1!';
+        el('stat-third-label').textContent = 'Circuits';
+        el('stat-fourth-label').textContent = 'Bonds Forged';
+        el('stat-jumps').textContent = stats.circuits;
+        el('stat-pots').textContent = String(stats.bondsMade);
+        btnNext.textContent = 'Replay from Phase 1';
       }
       el('stat-shards').textContent = stats.shards;
       el('stat-time').textContent = stats.time;
@@ -171,9 +190,11 @@
   el('btn-start').addEventListener('click', () => game.start(1));
   el('btn-start-phase2').addEventListener('click', () => game.start(2));
   el('btn-start-phase3').addEventListener('click', () => game.start(3));
+  el('btn-start-phase4').addEventListener('click', () => game.start(4));
   btnP1.addEventListener('click', () => game.switchPhase(1));
   btnP2.addEventListener('click', () => game.switchPhase(2));
   btnP3.addEventListener('click', () => game.switchPhase(3));
+  btnP4.addEventListener('click', () => game.switchPhase(4));
   el('btn-audio').addEventListener('click', () => game.toggleAudio());
   el('btn-restart').addEventListener('click', () => game.restartPhase());
   el('btn-controls').addEventListener('click', () => game.toggleControls());

@@ -67,19 +67,25 @@
       this.particles = [];
       this.motes = [];
       this.beams = [];
+      this.polarityLinks = [];
 
       // Stats & contextual state
       this.jumps = 0;
       this.potsNudged = 0;
       this.movedDistance = 0;
       this.mirrorTurns = 0;
+      this.polarityConnectionsMade = 0;
       this.kilnAwakened = false;
       this.nearbyTablet = null;
       this.nearbyMirror = null;
       this.activeMirror = null;
+      this.nearbyBlock = null;
+      this.carriedBlock = null;
       this.pointerDraggingMirror = false;
       this.lastPointerX = 0;
       this.beamPulseTimer = 0;
+      this.blockSlideTimer = 0;
+      this.repelSoundTimer = 0;
 
       // Input state
       this.keys = { left: false, right: false, jump: false };
@@ -99,7 +105,9 @@
 
     loadPhase(phaseNum, nextMode = 'playing') {
       this.phase = phaseNum;
-      if (phaseNum === 3) {
+      if (phaseNum === 4) {
+        this.level = window.CH.createLevel1Phase4();
+      } else if (phaseNum === 3) {
         this.level = window.CH.createLevel1Phase3();
       } else if (phaseNum === 2) {
         this.level = window.CH.createLevel1Phase2();
@@ -113,13 +121,17 @@
       this.potsNudged = 0;
       this.movedDistance = 0;
       this.mirrorTurns = 0;
+      this.polarityConnectionsMade = 0;
       this.kilnAwakened = false;
       this.nearbyTablet = null;
       this.nearbyMirror = null;
       this.activeMirror = null;
+      this.nearbyBlock = null;
+      this.carriedBlock = null;
       this.pointerDraggingMirror = false;
       this.particles = [];
       this.beams = [];
+      this.polarityLinks = [];
       this.keys.left = false;
       this.keys.right = false;
       this.keys.jump = false;
@@ -140,6 +152,9 @@
 
       if (this.level.mirrors) {
         this._updateBeams(0);
+      }
+      if (this.level.polarityBlocks) {
+        this._updatePolarity(0);
       }
 
       this._syncOverlays();
@@ -204,7 +219,7 @@
 
     switchPhase(targetPhase) {
       this.audio.unlock();
-      const target = targetPhase || (this.phase < 3 ? this.phase + 1 : 1);
+      const target = targetPhase || (this.phase < 4 ? this.phase + 1 : 1);
       this.loadPhase(target, 'playing');
       this.audio.playCheckpoint();
     }
@@ -402,9 +417,20 @@
         this._releaseMirror();
         return;
       }
+      if (this.carriedBlock) {
+        this._dropCarriedBlock();
+        return;
+      }
       if (this.nearbyMirror) {
         this.activeMirror = this.nearbyMirror;
         this.player.vx = 0;
+        this.audio.playMirrorGrab(true);
+        this._syncPromptUI();
+        return;
+      }
+      if (this.nearbyBlock) {
+        this.carriedBlock = this.nearbyBlock;
+        this.carriedBlock.vx = 0;
         this.audio.playMirrorGrab(true);
         this._syncPromptUI();
         return;
@@ -416,6 +442,32 @@
         this.ui.showInspect(this.nearbyTablet);
         this._syncOverlays();
       }
+    }
+
+    _dropCarriedBlock() {
+      const b = this.carriedBlock;
+      if (!b) return;
+      const p = this.player;
+      // Place slightly ahead of player, clamped neatly within track bounds & resting cleanly on platform!
+      let targetX = p.x + p.w / 2 + p.facing * (b.w * 0.65 + 14) - b.w / 2;
+      targetX = this._clamp(targetX, b.minX, b.maxX);
+      const footY = p.y + p.h;
+      let targetY = footY - b.h;
+      // Avoid overlapping another block horizontally on drop — nudge gently aside if overlapping
+      for (const other of this.level.polarityBlocks || []) {
+        if (other === b) continue;
+        if (Math.abs(targetY - other.y) < 30 && Math.abs(targetX - other.x) < (b.w + other.w) * 0.52) {
+          const pushDir = targetX >= other.x ? 1 : -1;
+          targetX = this._clamp(other.x + pushDir * (other.w + 8), b.minX, b.maxX);
+        }
+      }
+      b.x = targetX;
+      b.y = targetY;
+      b.vx = 0;
+      this.carriedBlock = null;
+      this.audio.playLand(0.45, 'clay');
+      this._spawnDustBurst(b.x + b.w / 2, b.y + b.h, 6, b.polarity === 'pos' ? 'rgba(255, 140, 120, 0.72)' : 'rgba(130, 198, 255, 0.72)');
+      this._syncPromptUI();
     }
 
     _releaseMirror() {
@@ -464,7 +516,7 @@
         if (m.y > 580) m.y = 140;
       }
 
-      // Always simulate live sunlight beams (even on title screen for living beauty!)
+      // Always simulate live sunlight beams & polarity arcs (even on title screen for living beauty!)
       if (this.level.mirrors) {
         this._updateBeams(dt);
       }
@@ -473,6 +525,9 @@
         this.runTime += dt;
         this._updateActiveMirrorInput(dt);
         this._updatePlayer(dt);
+        if (this.level.polarityBlocks) {
+          this._updatePolarity(dt);
+        }
         this._updatePlatforms(dt);
         this._updateDoors(dt);
         this._updatePots(dt);
@@ -483,6 +538,9 @@
       } else {
         // Gentle idle breathing for scarf/dust even during title/overlay
         this._updateScarf(dt);
+        if (this.level.polarityBlocks) {
+          this._updatePolarity(0);
+        }
         this._updatePlatforms(dt);
         this._updateDoors(dt);
       }
@@ -560,7 +618,7 @@
       const gravity = p.vy < 0 ? 1120 : 1380;
       p.vy = Math.min(760, p.vy + gravity * dt);
 
-      // Build list of solid blockers (platforms + closed sanctuary doors)
+      // Build list of solid blockers (platforms + closed sanctuary doors + uncarried polarity blocks)
       const solidX = [];
       for (const plat of this.level.platforms) {
         if (plat.oneWay) continue;
@@ -574,11 +632,38 @@
           }
         }
       }
+      if (this.level.polarityBlocks) {
+        for (const b of this.level.polarityBlocks) {
+          if (this.carriedBlock === b) continue;
+          solidX.push({ x: b.x, y: b.y, w: b.w, h: b.h, isPolarityBlock: true, ref: b });
+        }
+      }
 
-      // Horizontal move & collide
+      // Horizontal move & collide (plus silky block pushing!)
       p.x += p.vx * dt;
       for (const b of solidX) {
         if (this._overlap(p.x, p.y, p.w, p.h, b.x, b.y, b.w, b.h)) {
+          if (b.isPolarityBlock && !b.ref.fixed && p.onGround && Math.abs(p.vx) > 20) {
+            const pb = b.ref;
+            const pushDir = p.vx > 0 ? 1 : -1;
+            const prevBx = pb.x;
+            pb.x = this._clamp(pb.x + p.vx * 0.62 * dt, pb.minX, pb.maxX);
+            // Stop cleanly against neighboring blocks on the same row
+            for (const other of this.level.polarityBlocks) {
+              if (other === pb || this.carriedBlock === other) continue;
+              if (this._overlap(pb.x, pb.y, pb.w, pb.h, other.x, other.y, other.w, other.h)) {
+                pb.x = pushDir > 0 ? other.x - pb.w : other.x + other.w;
+              }
+            }
+            if (Math.abs(pb.x - prevBx) > 0.05) {
+              this.blockSlideTimer -= dt;
+              if (this.blockSlideTimer <= 0) {
+                this.blockSlideTimer = 0.14;
+                this.audio.playBlockSlide();
+                this._spawnDustBurst(pb.x + pb.w / 2, pb.y + pb.h, 2, 'rgba(222, 184, 134, 0.52)');
+              }
+            }
+          }
           if (p.vx > 0) {
             p.x = b.x - p.w;
           } else if (p.vx < 0) {
@@ -601,6 +686,12 @@
           if (d.openAmount < 0.75) {
             allY.push({ x: d.x, y: d.y, w: d.w, h: d.h, surface: 'stone' });
           }
+        }
+      }
+      if (this.level.polarityBlocks) {
+        for (const b of this.level.polarityBlocks) {
+          if (this.carriedBlock === b) continue;
+          allY.push({ x: b.x, y: b.y, w: b.w, h: b.h, surface: 'clay' });
         }
       }
 
@@ -972,7 +1063,9 @@
       for (const s of this.level.shards) {
         if (s.collected || s.hidden) continue;
         if (s.hiddenUntilSeal) {
-          const seal = this.level.receptors && this.level.receptors.find((r) => r.id === s.hiddenUntilSeal);
+          const seal =
+            (this.level.receptors && this.level.receptors.find((r) => r.id === s.hiddenUntilSeal)) ||
+            (this.level.polarityCircuits && this.level.polarityCircuits.find((c) => c.id === s.hiddenUntilSeal));
           if (seal && !seal.active) continue;
         }
         if (Math.hypot(cx - s.x, cy - s.y) < 34) {
@@ -996,6 +1089,147 @@
       }
     }
 
+    _updatePolarity(dt) {
+      const blocks = this.level.polarityBlocks || [];
+      const circuits = this.level.polarityCircuits || [];
+
+      // Keep carried block floating neatly above player's head
+      if (this.carriedBlock) {
+        this.carriedBlock.x = this.player.x + this.player.w / 2 - this.carriedBlock.w / 2;
+        this.carriedBlock.y = this.player.y - this.carriedBlock.h - 8;
+        this.carriedBlock.vx = 0;
+      }
+
+      const prevLinkKeys = new Set(
+        this.polarityLinks.filter((l) => l.kind === 'connect').map((l) => l.key)
+      );
+      this.polarityLinks = [];
+      for (const b of blocks) b.connected = false;
+
+      const adj = new Map();
+      for (const b of blocks) adj.set(b.id, []);
+
+      let repelledNow = false;
+      for (let i = 0; i < blocks.length; i++) {
+        for (let j = i + 1; j < blocks.length; j++) {
+          const a = blocks[i];
+          const b = blocks[j];
+          const ax = a.x + a.w / 2;
+          const ay = a.y + a.h / 2;
+          const bx = b.x + b.w / 2;
+          const by = b.y + b.h / 2;
+          const dx = bx - ax;
+          const dy = by - ay;
+          const dist = Math.hypot(dx, dy);
+
+          // Same-axis proximity check (prevents accidental diagonal links across floors)
+          const sameRow = Math.abs(dy) < 62;
+          const opposite = a.polarity !== b.polarity;
+
+          if (opposite && sameRow && dist <= 238) {
+            const key = `${a.id}|${b.id}`;
+            this.polarityLinks.push({ kind: 'connect', a, b, key });
+            a.connected = true;
+            b.connected = true;
+            adj.get(a.id).push(b.id);
+            adj.get(b.id).push(a.id);
+
+            if (dt > 0 && !prevLinkKeys.has(key) && this.mode === 'playing') {
+              this.polarityConnectionsMade++;
+              this.audio.playPolarityConnect();
+              this._spawnBurst((ax + bx) / 2, (ay + by) / 2, 12, '#ffe5a3');
+            }
+          } else if (!opposite && sameRow && dist <= 160 && dist > 1) {
+            this.polarityLinks.push({ kind: 'repel', a, b, key: `${a.id}~${b.id}` });
+            if (dt > 0 && this.mode === 'playing' && dist < 138) {
+              repelledNow = true;
+              // Soft tactile repulsion push on loose blocks
+              const push = (138 - dist) * 0.45 * dt;
+              const dir = dx >= 0 ? 1 : -1;
+              if (!a.fixed && this.carriedBlock !== a) {
+                a.x = this._clamp(a.x - dir * push, a.minX, a.maxX);
+              }
+              if (!b.fixed && this.carriedBlock !== b) {
+                b.x = this._clamp(b.x + dir * push, b.minX, b.maxX);
+              }
+            }
+          }
+        }
+      }
+
+      if (repelledNow) {
+        this.repelSoundTimer -= dt;
+        if (this.repelSoundTimer <= 0) {
+          this.repelSoundTimer = 0.72;
+          this.audio.playPolarityRepel();
+        }
+      } else {
+        this.repelSoundTimer = Math.max(0, this.repelSoundTimer - dt);
+      }
+
+      // Verify required & secret polarity circuits using BFS graph traversal!
+      for (const circuit of circuits) {
+        if (circuit.active) continue;
+        const queue = [circuit.fromId];
+        const visited = new Set([circuit.fromId]);
+        let found = false;
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          if (cur === circuit.toId) {
+            found = true;
+            break;
+          }
+          for (const nxt of adj.get(cur) || []) {
+            if (!visited.has(nxt)) {
+              visited.add(nxt);
+              queue.push(nxt);
+            }
+          }
+        }
+        if (found) {
+          this._activateCircuit(circuit);
+        }
+      }
+    }
+
+    _activateCircuit(circuit) {
+      circuit.active = true;
+      const isMain = circuit.id === 'bond-east';
+      this.audio.playCircuitComplete();
+      this.camera.shake = Math.max(this.camera.shake, isMain ? 9 : 5);
+
+      const fromBlock = (this.level.polarityBlocks || []).find((b) => b.id === circuit.fromId);
+      const toBlock = (this.level.polarityBlocks || []).find((b) => b.id === circuit.toId);
+      if (fromBlock && toBlock) {
+        this._spawnBurst((fromBlock.x + toBlock.x + toBlock.w) / 2, fromBlock.y + 12, isMain ? 30 : 20, '#ffe39c');
+      }
+
+      for (const p of this.level.platforms) {
+        if (p.triggerId === circuit.id && !p.active) {
+          p.active = true;
+          p.appearAlpha = 0.1;
+          this._spawnBurst(p.x + p.w / 2, p.y + 10, 16, '#ffe294');
+        }
+      }
+
+      if (circuit.opensDoorId && this.level.doors) {
+        const door = this.level.doors.find((d) => d.id === circuit.opensDoorId);
+        if (door && !door.open) {
+          door.open = true;
+          this.kilnAwakened = true;
+          this.audio.playDoorOpen();
+        }
+      }
+
+      if (circuit.revealsShardId) {
+        const shard = this.level.shards.find((s) => s.id === circuit.revealsShardId);
+        if (shard) {
+          shard.hidden = false;
+          this._spawnBurst(shard.x, shard.y, 18, '#9ce6fa');
+        }
+      }
+    }
+
     _updateProximity() {
       const cx = this.player.x + this.player.w / 2;
       const cy = this.player.y + this.player.h / 2;
@@ -1013,8 +1247,21 @@
         this._releaseMirror();
       }
 
+      this.nearbyBlock = null;
+      if (!this.carriedBlock && this.level.polarityBlocks) {
+        let bestD = 72;
+        for (const b of this.level.polarityBlocks) {
+          if (b.fixed) continue;
+          const d = Math.hypot(cx - (b.x + b.w / 2), cy - (b.y + b.h / 2));
+          if (d < bestD) {
+            bestD = d;
+            this.nearbyBlock = b;
+          }
+        }
+      }
+
       this.nearbyTablet = null;
-      if (!this.nearbyMirror) {
+      if (!this.nearbyMirror && !this.nearbyBlock && !this.carriedBlock) {
         for (const t of this.level.tablets) {
           if (Math.hypot(cx - t.x, cy - (t.y - 26)) < 68) {
             this.nearbyTablet = t;
@@ -1037,6 +1284,8 @@
         const collected = this.level.shards.filter((s) => s.collected).length;
         const requiredSeals = (this.level.receptors || []).filter((r) => r.required);
         const litSeals = requiredSeals.filter((r) => r.active).length;
+        const requiredCircuits = (this.level.polarityCircuits || []).filter((c) => c.required);
+        const litCircuits = requiredCircuits.filter((c) => c.active).length;
         this.ui.showComplete({
           phase: this.phase,
           shards: `${collected} / ${this.level.shards.length}`,
@@ -1044,6 +1293,8 @@
           jumps: this.jumps,
           pots: this.potsNudged,
           seals: `${litSeals} / ${requiredSeals.length}`,
+          circuits: `${litCircuits} / ${requiredCircuits.length}`,
+          bondsMade: this.polarityConnectionsMade,
           angleChanges: Math.round(this.mirrorTurns * 57.3),
         });
         this._syncOverlays();
@@ -1149,6 +1400,9 @@
         nearbyTablet: this.nearbyTablet,
         nearbyMirror: this.nearbyMirror,
         activeMirror: this.activeMirror,
+        nearbyBlock: this.nearbyBlock,
+        carriedBlock: this.carriedBlock,
+        polarityLinks: this.polarityLinks,
         movedDistance: this.movedDistance,
         jumps: this.jumps,
         mirrorTurns: this.mirrorTurns,
@@ -1171,9 +1425,17 @@
         this.ui.hidePrompt();
         const deg = Math.round((this.activeMirror.angle * 180) / Math.PI);
         this.ui.showMirrorDial(deg, this.activeMirror.label);
+      } else if (this.carriedBlock) {
+        this.ui.hideMirrorDial();
+        const sign = this.carriedBlock.polarity === 'pos' ? 'Red (+)' : 'Blue (−)';
+        this.ui.showPrompt('E', `Place ${sign} Block`);
       } else if (this.nearbyMirror) {
         this.ui.hideMirrorDial();
         this.ui.showPrompt('E', this.nearbyMirror.label ? `Rotate ${this.nearbyMirror.label}` : 'Rotate Sun Mirror');
+      } else if (this.nearbyBlock) {
+        this.ui.hideMirrorDial();
+        const sign = this.nearbyBlock.polarity === 'pos' ? 'Red (+)' : 'Blue (−)';
+        this.ui.showPrompt('E', `Pick Up ${sign} Block (or Push)`);
       } else if (this.nearbyTablet) {
         this.ui.hideMirrorDial();
         this.ui.showPrompt('E', this.nearbyTablet.prompt || 'Inspect');
@@ -1187,6 +1449,8 @@
       const collected = this.level.shards.filter((s) => s.collected).length;
       const requiredSeals = (this.level.receptors || []).filter((r) => r.required);
       const litSeals = requiredSeals.filter((r) => r.active).length;
+      const requiredCircuits = (this.level.polarityCircuits || []).filter((c) => c.required);
+      const litCircuits = requiredCircuits.filter((c) => c.active).length;
       const collector = (this.level.receptors || []).find((r) => r.kind === 'collector');
       const collectorCharge = collector ? (collector.active ? 1 : collector.charge) : 0;
       const progress = this._clamp(
@@ -1198,8 +1462,8 @@
         phase: this.phase,
         shards: collected,
         totalShards: this.level.shards.length,
-        seals: litSeals,
-        totalSeals: requiredSeals.length,
+        seals: this.phase === 4 ? litCircuits : litSeals,
+        totalSeals: this.phase === 4 ? requiredCircuits.length : requiredSeals.length,
         collectorCharge,
         progress,
       });

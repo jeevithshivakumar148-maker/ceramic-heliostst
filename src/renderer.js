@@ -120,6 +120,16 @@
       // 9. Interactive clay pots
       this._drawPots(ctx, level);
 
+      // 9b. Phase 4 Polarity Connection Arcs & Repulsion Sparks (drawn behind/between blocks)
+      if (state.polarityLinks && state.polarityLinks.length > 0) {
+        this._drawPolarityLinks(ctx, state.polarityLinks, time);
+      }
+
+      // 9c. Phase 4 Red (+) & Blue (-) Glazed Polarity Blocks
+      if (level.polarityBlocks) {
+        this._drawPolarityBlocks(ctx, level.polarityBlocks, state, time);
+      }
+
       // 10. Collectible Sun-Glaze Shards
       this._drawShards(ctx, level, time);
 
@@ -386,6 +396,12 @@
         } else if (g.id === 'p3-g-m2' || g.id === 'p3-g-col') {
           const col = level.receptors && level.receptors.find((r) => r.id === 'collector-1');
           if (col && col.active) alpha = 0.16;
+        } else if (g.id === 'p4-g-repel' || g.id === 'p4-g-connect') {
+          const c1 = level.polarityCircuits && level.polarityCircuits.find((c) => c.id === 'bond-west');
+          if (c1 && c1.active) alpha = 0.18;
+        } else if (g.id === 'p4-g-chain') {
+          const c2 = level.polarityCircuits && level.polarityCircuits.find((c) => c.id === 'bond-east');
+          if (c2 && c2.active) alpha = 0.18;
         }
         const float = Math.sin(time * 1.6 + g.x * 0.02) * 2;
         ctx.globalAlpha = alpha;
@@ -1092,9 +1108,11 @@
       for (const c of level.conduits) {
         const pts = c.points;
         if (!pts || pts.length < 2) continue;
-        const trigger = level.receptors && level.receptors.find((r) => r.id === c.triggerId);
-        const charge = trigger ? (trigger.active ? 1 : trigger.charge) : 0;
-        const isAwake = trigger && trigger.active;
+        const trigger =
+          (level.receptors && level.receptors.find((r) => r.id === c.triggerId)) ||
+          (level.polarityCircuits && level.polarityCircuits.find((r) => r.id === c.triggerId));
+        const charge = trigger ? (trigger.active ? 1 : (trigger.charge || 0)) : 0;
+        const isAwake = Boolean(trigger && trigger.active);
 
         ctx.save();
         ctx.lineCap = 'round';
@@ -1572,6 +1590,209 @@
         ctx.beginPath();
         ctx.ellipse(-pot.w * 0.16, 2, 3, pot.h * 0.22, -0.15, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    _drawPolarityLinks(ctx, links, time) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (const link of links) {
+        const ax = link.a.x + link.a.w / 2;
+        const ay = link.a.y + link.a.h / 2;
+        const bx = link.b.x + link.b.w / 2;
+        const by = link.b.y + link.b.h / 2;
+        const dist = Math.hypot(bx - ax, by - ay);
+        const mx = (ax + bx) / 2;
+        const my = (ay + by) / 2;
+
+        if (link.kind === 'connect') {
+          // Braided glowing Red (+) <-> Blue (-) magnetic connection bridge!
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+
+          // Soft wide energy glow along the bond
+          const grad = ctx.createLinearGradient(ax, ay, bx, by);
+          const colA = link.a.polarity === 'pos' ? 'rgba(255, 108, 86, 0.55)' : 'rgba(84, 178, 255, 0.55)';
+          const colB = link.b.polarity === 'pos' ? 'rgba(255, 108, 86, 0.55)' : 'rgba(84, 178, 255, 0.55)';
+          grad.addColorStop(0, colA);
+          grad.addColorStop(0.5, 'rgba(255, 232, 168, 0.65)');
+          grad.addColorStop(1, colB);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 18;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+
+          // Twin undulating sinusoidal strands wrapping around each other
+          const nx = -(by - ay) / (dist || 1);
+          const ny = (bx - ax) / (dist || 1);
+          const steps = 16;
+          for (let strand = 0; strand < 2; strand++) {
+            const phase = strand * Math.PI;
+            ctx.strokeStyle = strand === 0 ? '#ff9d8a' : '#8fd2ff';
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            for (let i = 0; i <= steps; i++) {
+              const t = i / steps;
+              const env = Math.sin(t * Math.PI);
+              const wave = Math.sin(t * 10 - time * 9 + phase) * 9 * env;
+              const px = ax + (bx - ax) * t + nx * wave;
+              const py = ay + (by - ay) * t + ny * wave;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          }
+
+          // Crisp golden core line
+          ctx.strokeStyle = 'rgba(255, 250, 224, 0.92)';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+
+          // Orbiting midpoint energy spark halo
+          const r = 13 + Math.sin(time * 8) * 3;
+          const mg = ctx.createRadialGradient(mx, my, 1, mx, my, r);
+          mg.addColorStop(0, 'rgba(255, 252, 232, 0.95)');
+          mg.addColorStop(1, 'rgba(247, 206, 114, 0)');
+          ctx.fillStyle = mg;
+          ctx.beginPath();
+          ctx.arc(mx, my, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (link.kind === 'repel') {
+          // Same-polarity jagged repulsion spark arc pushing outward!
+          const sameColor = link.a.polarity === 'pos' ? '#ff6f5c' : '#6cbfff';
+          const ux = (bx - ax) / (dist || 1);
+          const uy = (by - ay) / (dist || 1);
+          const nx = -uy;
+          const ny = ux;
+          const pulse = 0.55 + Math.sin(time * 18) * 0.35;
+          ctx.save();
+          ctx.globalAlpha = pulse;
+          ctx.strokeStyle = sameColor;
+          ctx.lineWidth = 2.6;
+          // Two opposing repelling chevron arcs right in the gap
+          for (const dir of [-1, 1]) {
+            const cx = mx + ux * dir * 10;
+            const cy = my + uy * dir * 10;
+            ctx.beginPath();
+            ctx.moveTo(cx + nx * 10 - ux * dir * 6, cy + ny * 10 - uy * dir * 6);
+            ctx.lineTo(cx, cy);
+            ctx.lineTo(cx - nx * 10 - ux * dir * 6, cy - ny * 10 - uy * dir * 6);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    _drawPolarityBlocks(ctx, blocks, state, time) {
+      for (const b of blocks) {
+        const isPos = b.polarity === 'pos';
+        const isNear = state.nearbyBlock && state.nearbyBlock.id === b.id;
+        const isCarried = state.carriedBlock && state.carriedBlock.id === b.id;
+        const cx = b.x + b.w / 2;
+        const cy = b.y + b.h / 2;
+
+        ctx.save();
+
+        // Fixed floor anchor brass mounting socket
+        if (b.fixed) {
+          ctx.fillStyle = '#4e3325';
+          ctx.fillRect(b.x - 8, b.y + b.h - 6, b.w + 16, 12);
+          ctx.fillStyle = '#b4874b';
+          ctx.fillRect(b.x - 5, b.y + b.h - 2, b.w + 10, 5);
+        }
+
+        // Subtle glowing ceramic polarity aura
+        const pulse = 0.85 + Math.sin(time * 4 + b.x * 0.02) * 0.15;
+        const auraR = (isCarried || isNear) ? 46 : b.connected ? 42 : 34;
+        const ag = ctx.createRadialGradient(cx, cy, 4, cx, cy, auraR * pulse);
+        if (isPos) {
+          ag.addColorStop(0, `rgba(255, 108, 86, ${b.connected ? 0.55 : 0.28})`);
+          ag.addColorStop(1, 'rgba(255, 108, 86, 0)');
+        } else {
+          ag.addColorStop(0, `rgba(82, 178, 255, ${b.connected ? 0.55 : 0.28})`);
+          ag.addColorStop(1, 'rgba(82, 178, 255, 0)');
+        }
+        ctx.fillStyle = ag;
+        ctx.beginPath();
+        ctx.arc(cx, cy, auraR * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Beveled glazed ceramic block body
+        const grad = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+        if (isPos) {
+          grad.addColorStop(0, b.connected ? '#ff7d66' : '#e15744');
+          grad.addColorStop(0.55, '#b83529');
+          grad.addColorStop(1, '#661d18');
+        } else {
+          grad.addColorStop(0, b.connected ? '#6fc4ff' : '#3a8fd6');
+          grad.addColorStop(0.55, '#2062a3');
+          grad.addColorStop(1, '#12365e');
+        }
+        ctx.fillStyle = grad;
+        this._roundRect(ctx, b.x, b.y, b.w, b.h, 7);
+        ctx.fill();
+
+        // Highlighted rim (bright golden-white when connected or ready to pick up!)
+        ctx.strokeStyle = isNear || isCarried
+          ? '#fff3c4'
+          : b.connected
+            ? (isPos ? '#ffc5b6' : '#bde3ff')
+            : (isPos ? '#a12d22' : '#1b4f82');
+        ctx.lineWidth = isNear || isCarried ? 3 : 2;
+        ctx.stroke();
+
+        // Inner ceramic frame recess
+        ctx.strokeStyle = 'rgba(255, 245, 224, 0.22)';
+        ctx.lineWidth = 1.5;
+        this._roundRect(ctx, b.x + 6, b.y + 6, b.w - 12, b.h - 12, 4);
+        ctx.stroke();
+
+        // Corner brass rivets (4 heavier corner bolts on fixed anchor blocks!)
+        const rivetColor = b.fixed ? '#e8c076' : 'rgba(247, 217, 150, 0.5)';
+        const rr = b.fixed ? 3.2 : 2;
+        ctx.fillStyle = rivetColor;
+        for (const [rx, ry] of [
+          [b.x + 7, b.y + 7],
+          [b.x + b.w - 7, b.y + 7],
+          [b.x + 7, b.y + b.h - 7],
+          [b.x + b.w - 7, b.y + b.h - 7],
+        ]) {
+          ctx.beginPath();
+          ctx.arc(rx, ry, rr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Bold glowing polarity symbol: Red (+) or Blue (-)
+        ctx.strokeStyle = '#fff9ee';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        // Horizontal bar (both + and -)
+        ctx.moveTo(cx - 10, cy);
+        ctx.lineTo(cx + 10, cy);
+        if (isPos) {
+          // Vertical bar for +
+          ctx.moveTo(cx, cy - 10);
+          ctx.lineTo(cx, cy + 10);
+        }
+        ctx.stroke();
+
+        // Small sliding runner mark beneath loose (pushable/carryable) blocks
+        if (!b.fixed && !isCarried) {
+          ctx.fillStyle = '#d9ae6d';
+          ctx.fillRect(b.x + 8, b.y + b.h - 2, 10, 3);
+          ctx.fillRect(b.x + b.w - 18, b.y + b.h - 2, 10, 3);
+        }
+
         ctx.restore();
       }
     }
