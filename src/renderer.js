@@ -244,9 +244,11 @@
         ctx.fill();
       }
 
-      // Circular roof oculus skylight in Phase 2 directly over the bronze heliostat
-      if (typeof level.oculusX === 'number') {
-        const ox = level.oculusX;
+      // Circular roof oculus skylight(s) directly over primary sunlit heliostats
+      const oculi = Array.isArray(level.oculusXs)
+        ? level.oculusXs
+        : (typeof level.oculusX === 'number' ? [level.oculusX] : []);
+      for (const ox of oculi) {
         ctx.fillStyle = '#fff0c2';
         ctx.fillRect(ox - 34, 94, 68, 42);
         ctx.strokeStyle = '#9f7845';

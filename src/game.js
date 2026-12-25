@@ -1112,13 +1112,22 @@
         }
       }
 
-      // Slide open linked sanctuary shutter door
+      // Slide open linked sanctuary shutter door (supports single trigger OR requiresAllIds array!)
       if (r.opensDoorId && this.level.doors) {
         const door = this.level.doors.find((d) => d.id === r.opensDoorId);
         if (door && !door.open) {
-          door.open = true;
-          this.kilnAwakened = true;
-          this.audio.playDoorOpen();
+          let canOpen = true;
+          if (Array.isArray(door.requiresAllIds) && door.requiresAllIds.length > 0) {
+            canOpen = door.requiresAllIds.every((id) => {
+              const target = (this.level.receptors || []).find((x) => x.id === id);
+              return Boolean(target && target.active);
+            });
+          }
+          if (canOpen) {
+            door.open = true;
+            this.kilnAwakened = true;
+            this.audio.playDoorOpen();
+          }
         }
       }
 
@@ -1451,6 +1460,8 @@
         const collected = this.level.shards.filter((s) => s.collected).length;
         const requiredSeals = (this.level.receptors || []).filter((r) => r.required);
         const litSeals = requiredSeals.filter((r) => r.active).length;
+        const collectors = (this.level.receptors || []).filter((r) => r.kind === 'collector');
+        const litCollectors = collectors.filter((r) => r.active).length;
         const litMirrors = (this.level.mirrors || []).filter((m) => m.isLit).length;
         const requiredCircuits = (this.level.polarityCircuits || []).filter((c) => c.required);
         const litCircuits = requiredCircuits.filter((c) => c.active).length;
@@ -1463,6 +1474,7 @@
           jumps: this.jumps,
           pots: this.potsNudged,
           seals: `${litSeals} / ${requiredSeals.length}`,
+          collectors: `${litCollectors} / ${collectors.length}`,
           litMirrors: `${litMirrors} / ${(this.level.mirrors || []).length}`,
           circuits: `${litCircuits} / ${requiredCircuits.length}`,
           bridges: `${builtBridges} / ${bridges.length}`,
@@ -1630,8 +1642,11 @@
       const litCircuits = requiredCircuits.filter((c) => c.active).length;
       const bridges = this.level.polarityBridges || [];
       const builtBridges = bridges.filter((b) => b.active).length;
-      const collector = (this.level.receptors || []).find((r) => r.kind === 'collector');
-      const collectorCharge = collector ? (collector.active ? 1 : collector.charge) : 0;
+      const collectors = (this.level.receptors || []).filter((r) => r.kind === 'collector');
+      const litCollectors = collectors.filter((r) => r.active).length;
+      const collectorCharge = collectors.length > 0
+        ? collectors.reduce((sum, r) => sum + (r.active ? 1 : r.charge), 0) / collectors.length
+        : 0;
       const progress = this._clamp(
         (this.player.x - this.level.spawn.x) / (this.level.goal.x - this.level.spawn.x),
         0,
@@ -1639,10 +1654,14 @@
       );
       const sealCount = this.level.hudSealMode === 'mirrors'
         ? litMirrors
-        : ((this.phase === 5 || this.phase === 6) ? builtBridges : (this.phase === 4 ? litCircuits : litSeals));
+        : (this.level.hudSealMode === 'collectors'
+          ? litCollectors
+          : ((this.phase === 5 || this.phase === 6) ? builtBridges : (this.phase === 4 ? litCircuits : litSeals)));
       const sealMax = this.level.hudSealMode === 'mirrors'
         ? (this.level.mirrors || []).length
-        : ((this.phase === 5 || this.phase === 6) ? bridges.length : (this.phase === 4 ? requiredCircuits.length : requiredSeals.length));
+        : (this.level.hudSealMode === 'collectors'
+          ? collectors.length
+          : ((this.phase === 5 || this.phase === 6) ? bridges.length : (this.phase === 4 ? requiredCircuits.length : requiredSeals.length)));
       this.ui.updateHUD({
         phase: this.phase,
         shards: collected,
