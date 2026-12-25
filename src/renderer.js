@@ -93,11 +93,24 @@
       // 6. Checkpoints (clay lanterns)
       this._drawCheckpoints(ctx, level, time);
 
+      // 6b. Phase 2 Ceramic Sun Receptors & Sliding Doors
+      if (level.receptors) {
+        this._drawReceptors(ctx, level.receptors, time);
+      }
+      if (level.doors) {
+        this._drawDoors(ctx, level.doors);
+      }
+
       // 7. Inspectable clay tablets & mirror relic highlights
       this._drawTablets(ctx, level, nearbyTablet, time);
 
       // 8. Playable platforms, drying racks, swaying timber beams, & glazed kiln dais
       this._drawPlatforms(ctx, level, time);
+
+      // 8b. Phase 2 Bronze Heliostat Mirrors (pedestal + rotating reflective disk)
+      if (level.mirrors) {
+        this._drawMirrors(ctx, level.mirrors, state, time);
+      }
 
       // 9. Interactive clay pots
       this._drawPots(ctx, level);
@@ -107,6 +120,11 @@
 
       // 11. Player character (apprentice with dynamic physics scarf)
       this._drawPlayer(ctx, player, time);
+
+      // 11b. Live focused sunlight beams (incoming oculus ray + reflected raycast beam)
+      if (state.beams && state.beams.length > 0) {
+        this._drawLiveBeams(ctx, state.beams, time);
+      }
 
       // 12. Particles (dust puffs, clay shards, golden glaze sparkles)
       this._drawParticles(ctx, particles);
@@ -203,6 +221,16 @@
         ctx.fill();
       }
 
+      // Circular roof oculus skylight in Phase 2 directly over the bronze heliostat
+      if (typeof level.oculusX === 'number') {
+        const ox = level.oculusX;
+        ctx.fillStyle = '#fff0c2';
+        ctx.fillRect(ox - 34, 94, 68, 42);
+        ctx.strokeStyle = '#9f7845';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(ox - 36, 114, 72, 20);
+      }
+
       // Main recessed workshop wall with tall open sunlit arched windows
       ctx.save();
       ctx.beginPath();
@@ -291,7 +319,8 @@
       ctx.fillRect(startX, 118, endX - startX, 5);
 
       // Gentle warm rim glow from the dormant Ancient Kiln chamber ahead
-      const kilnGlowX = 3746;
+      const kilnProp = level.props.find((p) => p.kind === 'kiln-gate');
+      const kilnGlowX = kilnProp ? kilnProp.x : level.worldWidth - 320;
       const pulse = 0.92 + Math.sin(time * 1.4) * 0.08;
       const kg = ctx.createRadialGradient(kilnGlowX, 420, 20, kilnGlowX, 420, 380);
       kg.addColorStop(0, `rgba(255, 168, 82, ${0.22 * pulse})`);
@@ -338,6 +367,14 @@
           alpha = Math.max(0.26, 0.82 - (state.movedDistance - 260) / 500);
         } else if (g.id === 'g-jump' && state.jumps >= 2) {
           alpha = Math.max(0.28, 0.82 - (state.jumps - 2) * 0.14);
+        } else if (g.id === 'p2-g-mirror' && state.mirrorTurns > 1.2) {
+          alpha = Math.max(0.25, 0.82 - (state.mirrorTurns - 1.2) * 0.25);
+        } else if (g.id === 'p2-g-dial') {
+          const dial = level.receptors && level.receptors.find((r) => r.id === 'seal-low');
+          if (dial && dial.active) alpha = 0.12;
+        } else if (g.id === 'p2-g-west') {
+          const west = level.receptors && level.receptors.find((r) => r.id === 'seal-secret');
+          if (west && west.active) alpha = 0.1;
         }
         const float = Math.sin(time * 1.6 + g.x * 0.02) * 2;
         ctx.globalAlpha = alpha;
@@ -397,6 +434,23 @@
           ctx.moveTo(g.x - 8, g.y - 7 + float);
           ctx.lineTo(g.x - 16, g.y + float);
           ctx.lineTo(g.x - 8, g.y + 7 + float);
+          ctx.stroke();
+        } else if (g.kind === 'target') {
+          ctx.strokeStyle = 'rgba(247, 217, 150, 0.65)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(g.x, g.y + 10 + float);
+          ctx.lineTo(g.x, g.y + 34 + float);
+          ctx.moveTo(g.x - 6, g.y + 26 + float);
+          ctx.lineTo(g.x, g.y + 34 + float);
+          ctx.lineTo(g.x + 6, g.y + 26 + float);
+          ctx.stroke();
+        } else if (g.kind === 'mirror') {
+          // Subtle curved rotation arrow hint above mirror
+          ctx.strokeStyle = 'rgba(247, 217, 150, 0.65)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(g.x, g.y + 84, 58, Math.PI * 1.18, Math.PI * 1.82);
           ctx.stroke();
         }
       }
@@ -909,6 +963,39 @@
           ctx.fill();
         }
 
+        if (p.type === 'sunbridge') {
+          if (!p.active) {
+            // Dormant outline showing where sunlight will materialize the ceramic bridge
+            ctx.save();
+            ctx.strokeStyle = 'rgba(247, 217, 150, 0.32)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([7, 7]);
+            this._roundRect(ctx, p.x, p.y, p.w, p.h, 4);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+            continue;
+          }
+          ctx.save();
+          const bAlpha = p.appearAlpha !== undefined ? p.appearAlpha : 1;
+          ctx.globalAlpha = bAlpha;
+          const sg = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+          sg.addColorStop(0, '#fae09b');
+          sg.addColorStop(0.35, '#d38a4a');
+          sg.addColorStop(1, '#5d3420');
+          ctx.fillStyle = sg;
+          this._roundRect(ctx, p.x, p.y, p.w, p.h, 4);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 240, 192, 0.78)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          // Glowing glaze inlay underside
+          ctx.fillStyle = `rgba(255, 224, 134, ${0.2 + Math.sin(time * 3) * 0.08})`;
+          ctx.fillRect(p.x + 8, p.y + p.h, p.w - 16, 4);
+          ctx.restore();
+          continue;
+        }
+
         if (p.type === 'wood' || p.type === 'rack' || p.type === 'sway') {
           // Aged cedar plank surface
           const wGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
@@ -990,6 +1077,288 @@
       }
     }
 
+    _drawReceptors(ctx, receptors, time) {
+      for (const r of receptors) {
+        ctx.save();
+        const isLit = r.litThisFrame || r.active;
+        const charge = r.active ? 1 : r.charge;
+        const pulse = 0.9 + Math.sin(time * 4 + r.x * 0.02) * 0.1;
+
+        // Supporting bronze bracket or floor pedestal
+        if (r.kind === 'dial') {
+          ctx.fillStyle = '#5c3f30';
+          ctx.fillRect(r.x - 10, r.y + 8, 20, 32);
+          ctx.fillStyle = '#8b5e40';
+          ctx.fillRect(r.x - 18, r.y + 28, 36, 10);
+        } else {
+          ctx.fillStyle = '#472c21';
+          ctx.fillRect(r.x - 8, r.y - r.radius - 10, 16, 14);
+        }
+
+        // Outer ceramic glaze medallion ring
+        ctx.fillStyle = '#33201a';
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.radius + 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Warm radiant glow when receiving light or awakened
+        if (charge > 0.02) {
+          const gr = (r.radius + 42) * (0.6 + charge * 0.5) * pulse;
+          const hg = ctx.createRadialGradient(r.x, r.y, 4, r.x, r.y, gr);
+          const coreColor = r.kind === 'secret' ? '156, 224, 248' : '255, 222, 132';
+          hg.addColorStop(0, `rgba(${coreColor}, ${0.78 * charge})`);
+          hg.addColorStop(0.5, `rgba(232, 142, 54, ${0.32 * charge})`);
+          hg.addColorStop(1, 'rgba(232, 142, 54, 0)');
+          ctx.fillStyle = hg;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, gr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Glazed center face (transitions from dormant cobalt/clay to incandescent gold!)
+        ctx.fillStyle = r.active
+          ? (r.kind === 'secret' ? '#9be7fa' : '#ffe296')
+          : isLit
+            ? '#d9a452'
+            : (r.kind === 'secret' ? '#3d6d82' : '#5f4030');
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Concentric ceramic inlay sun emblem
+        ctx.strokeStyle = r.active ? '#fff7dc' : '#c99b62';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.radius * 0.62, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 8 radial glaze notches
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + (r.active ? time * 0.5 : 0);
+          ctx.beginPath();
+          ctx.moveTo(r.x + Math.cos(a) * (r.radius * 0.66), r.y + Math.sin(a) * (r.radius * 0.66));
+          ctx.lineTo(r.x + Math.cos(a) * (r.radius * 0.94), r.y + Math.sin(a) * (r.radius * 0.94));
+          ctx.stroke();
+        }
+
+        // Live radial charge progress ring when heating up
+        if (charge > 0.01 && !r.active) {
+          ctx.strokeStyle = '#fff1bd';
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.radius + 5, -Math.PI / 2, -Math.PI / 2 + charge * Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+    }
+
+    _drawDoors(ctx, doors) {
+      for (const d of doors) {
+        ctx.save();
+        // Heavy carved stone-and-bronze sanctuary shutter
+        const g = ctx.createLinearGradient(d.x, d.y, d.x + d.w, d.y);
+        g.addColorStop(0, '#3a251d');
+        g.addColorStop(0.5, '#6e4936');
+        g.addColorStop(1, '#2b1b15');
+        ctx.fillStyle = g;
+        ctx.fillRect(d.x, d.y, d.w, d.h);
+
+        // Cobalt ceramic bands & bronze rivets
+        ctx.fillStyle = '#3f7688';
+        ctx.fillRect(d.x + 3, d.y + 24, d.w - 6, 12);
+        ctx.fillRect(d.x + 3, d.y + d.h - 36, d.w - 6, 12);
+        ctx.strokeStyle = d.open ? '#fae1a2' : '#9c7442';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(d.x + 1, d.y + 1, d.w - 2, d.h - 2);
+
+        // Center sun-seal emblem locked onto door
+        const cx = d.x + d.w / 2;
+        const cy = d.y + d.h / 2;
+        ctx.fillStyle = d.open ? '#ffe49e' : '#b88547';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    _drawMirrors(ctx, mirrors, state, time) {
+      for (const m of mirrors) {
+        const isActive = state.activeMirror && state.activeMirror.id === m.id;
+        const isNear = state.nearbyMirror && state.nearbyMirror.id === m.id;
+        ctx.save();
+
+        // Subtle protractor arc behind pedestal showing rotatable range
+        if (isActive || isNear) {
+          const arcAlpha = isActive ? 0.58 : 0.28;
+          ctx.strokeStyle = `rgba(247, 217, 150, ${arcAlpha})`;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 6]);
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.radius + 32, Math.PI * 1.12, Math.PI * 1.88);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Active glowing brass ring halo around pedestal
+          const hr = m.radius + 26 + Math.sin(time * 4) * 3;
+          ctx.strokeStyle = isActive ? 'rgba(255, 232, 156, 0.85)' : 'rgba(247, 217, 150, 0.45)';
+          ctx.lineWidth = isActive ? 2.5 : 1.5;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, hr, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Stone-and-bronze pedestal base
+        const baseY = m.pedestalBaseY;
+        ctx.fillStyle = '#573a2c';
+        ctx.fillRect(m.x - 30, baseY - 14, 60, 14);
+        ctx.fillStyle = '#8b5e3f';
+        ctx.fillRect(m.x - 22, baseY - 56, 44, 42);
+        // Bronze yoke cradling the mirror pivot
+        ctx.strokeStyle = '#b4874b';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(m.x - 32, m.y);
+        ctx.quadraticCurveTo(m.x - 28, baseY - 36, m.x, baseY - 36);
+        ctx.quadraticCurveTo(m.x + 28, baseY - 36, m.x + 32, m.y);
+        ctx.stroke();
+
+        // Spinning bronze gear wheel attached to pedestal side
+        ctx.save();
+        ctx.translate(m.x, baseY - 34);
+        ctx.rotate(m.angle * 3.0);
+        ctx.fillStyle = isActive ? '#e3b366' : '#9c7542';
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#2d1c15';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-11, 0);
+        ctx.lineTo(11, 0);
+        ctx.moveTo(0, -11);
+        ctx.lineTo(0, 11);
+        ctx.stroke();
+        ctx.restore();
+
+        // Rotatable heliostat mirror dish assembly
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.angle);
+
+        // Bronze rear dish backing
+        ctx.fillStyle = '#6c4f2e';
+        this._roundRect(ctx, -m.radius, 0, m.radius * 2, 13, 6);
+        ctx.fill();
+        ctx.strokeStyle = '#c89b5a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Cobalt glazed ornamental rim
+        ctx.fillStyle = '#3f7688';
+        ctx.fillRect(-m.radius + 4, 2, m.radius * 2 - 8, 5);
+
+        // Mirror polished face (faces local UP: normal = (sin(a), -cos(a)))
+        ctx.fillStyle = '#d9f0f7';
+        this._roundRect(ctx, -m.radius + 2, -6, m.radius * 2 - 4, 8, 3);
+        ctx.fill();
+        // Incandescent sun glint hitting the mirror surface center
+        ctx.fillStyle = '#fff9df';
+        ctx.fillRect(-20, -7, 40, 5);
+        // Subtle normal tick mark pointing outward so rotation angle reads effortlessly
+        ctx.fillStyle = '#f7d996';
+        ctx.beginPath();
+        ctx.moveTo(0, -15);
+        ctx.lineTo(-4, -8);
+        ctx.lineTo(4, -8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Pivot cap bolts
+        ctx.fillStyle = '#e8c179';
+        ctx.beginPath();
+        ctx.arc(m.x - 32, m.y, 4.5, 0, Math.PI * 2);
+        ctx.arc(m.x + 32, m.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    _drawLiveBeams(ctx, beams, time) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.lineCap = 'round';
+
+      for (const b of beams) {
+        const flicker = 0.92 + Math.sin(time * 9 + b.sx * 0.03) * 0.08;
+        const wOuter = (b.isIncoming ? 34 : 28) * flicker;
+        const wMid = (b.isIncoming ? 14 : 11) * flicker;
+        const wCore = b.isIncoming ? 5 : 4.5;
+
+        // Soft wide outer amber scatter
+        ctx.strokeStyle = b.hitReceptor
+          ? 'rgba(255, 224, 128, 0.32)'
+          : 'rgba(250, 206, 114, 0.22)';
+        ctx.lineWidth = wOuter;
+        ctx.beginPath();
+        ctx.moveTo(b.sx, b.sy);
+        ctx.lineTo(b.ex, b.ey);
+        ctx.stroke();
+
+        // Crisp golden middle shaft
+        ctx.strokeStyle = b.hitReceptor
+          ? 'rgba(255, 236, 168, 0.72)'
+          : 'rgba(255, 222, 138, 0.56)';
+        ctx.lineWidth = wMid;
+        ctx.beginPath();
+        ctx.moveTo(b.sx, b.sy);
+        ctx.lineTo(b.ex, b.ey);
+        ctx.stroke();
+
+        // Pure incandescent inner sunlight core
+        ctx.strokeStyle = 'rgba(255, 252, 235, 0.95)';
+        ctx.lineWidth = wCore;
+        ctx.beginPath();
+        ctx.moveTo(b.sx, b.sy);
+        ctx.lineTo(b.ex, b.ey);
+        ctx.stroke();
+
+        // Travelling light motes flowing along direction of beam
+        const dx = b.ex - b.sx;
+        const dy = b.ey - b.sy;
+        const dist = Math.hypot(dx, dy);
+        const count = Math.max(2, Math.floor(dist / 95));
+        for (let i = 0; i < count; i++) {
+          const t = ((time * 0.95 + i / count) % 1);
+          const mx = b.sx + dx * t;
+          const my = b.sy + dy * t;
+          ctx.fillStyle = `rgba(255, 250, 224, ${0.75 * Math.sin(t * Math.PI)})`;
+          ctx.beginPath();
+          ctx.arc(mx, my, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Hit impact starburst / bounce flare
+        const flareR = (b.hitReceptor ? 34 : 20) * flicker;
+        const fg = ctx.createRadialGradient(b.ex, b.ey, 2, b.ex, b.ey, flareR);
+        fg.addColorStop(0, 'rgba(255, 252, 232, 0.95)');
+        fg.addColorStop(0.45, 'rgba(255, 206, 102, 0.45)');
+        fg.addColorStop(1, 'rgba(255, 206, 102, 0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(b.ex, b.ey, flareR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     _drawPots(ctx, level) {
       for (const pot of level.pots) {
         if (pot.broken) continue;
@@ -1016,7 +1385,7 @@
 
     _drawShards(ctx, level, time) {
       for (const s of level.shards) {
-        if (s.collected) continue;
+        if (s.collected || s.hidden) continue;
         const bob = Math.sin(time * 3.1 + s.bob) * 5;
         const x = s.x;
         const y = s.y + bob;

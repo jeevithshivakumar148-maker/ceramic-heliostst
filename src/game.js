@@ -1,0 +1,1160 @@
+(function () {
+  window.CH = window.CH || {};
+
+  // Ray-vs-AABB slab intersection returning smallest positive t in [0, maxT]
+  function rayRect(ox, oy, dx, dy, rx, ry, rw, rh, maxT) {
+    let tmin = 0;
+    let tmax = maxT;
+    if (Math.abs(dx) < 1e-6) {
+      if (ox < rx || ox > rx + rw) return null;
+    } else {
+      let t1 = (rx - ox) / dx;
+      let t2 = (rx + rw - ox) / dx;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      tmin = Math.max(tmin, t1);
+      tmax = Math.min(tmax, t2);
+      if (tmin > tmax) return null;
+    }
+    if (Math.abs(dy) < 1e-6) {
+      if (oy < ry || oy > ry + rh) return null;
+    } else {
+      let t1 = (ry - oy) / dy;
+      let t2 = (ry + rh - oy) / dy;
+      if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+      tmin = Math.max(tmin, t1);
+      tmax = Math.min(tmax, t2);
+      if (tmin > tmax) return null;
+    }
+    return tmin > 1 ? tmin : null;
+  }
+
+  // Ray-vs-Circle intersection returning smallest positive t in [0, maxT]
+  function rayCircle(ox, oy, dx, dy, cx, cy, cr, maxT) {
+    const fx = ox - cx;
+    const fy = oy - cy;
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - cr * cr;
+    const disc = b * b - 4 * c;
+    if (disc < 0) return null;
+    const sq = Math.sqrt(disc);
+    let t = (-b - sq) * 0.5;
+    if (t < 2) t = (-b + sq) * 0.5;
+    if (t >= 2 && t <= maxT) return t;
+    return null;
+  }
+
+  class WorkshopGame {
+    constructor(canvas, ui) {
+      this.canvas = canvas;
+      this.ui = ui;
+      this.renderer = new window.CH.WorkshopRenderer(canvas);
+      this.audio = new window.CH.WorkshopAudio();
+
+      this.phase = 1;
+      this.level = null;
+      this.mode = 'title'; // 'title' | 'playing' | 'inspect' | 'controls' | 'complete'
+      this.lastTime = 0;
+      this.rafId = 0;
+      this.elapsed = 0;
+      this.runTime = 0;
+
+      // Player physics state
+      this.player = null;
+      this.respawnPoint = { x: 154, y: 512 };
+      this.camera = { x: 0, y: 0, shake: 0, shakeX: 0, shakeY: 0 };
+
+      // Dynamic VFX pools
+      this.particles = [];
+      this.motes = [];
+      this.beams = [];
+
+      // Stats & contextual state
+      this.jumps = 0;
+      this.potsNudged = 0;
+      this.movedDistance = 0;
+      this.mirrorTurns = 0;
+      this.kilnAwakened = false;
+      this.nearbyTablet = null;
+      this.nearbyMirror = null;
+      this.activeMirror = null;
+      this.pointerDraggingMirror = false;
+      this.lastPointerX = 0;
+      this.beamPulseTimer = 0;
+
+      // Input state
+      this.keys = { left: false, right: false, jump: false };
+      this.jumpBuffer = 0;
+      this.coyoteTimer = 0;
+      this.stepTimer = 0;
+
+      this._resizeBound = () => this.resize();
+      this._loopBound = (ts) => this._loop(ts);
+
+      this.loadPhase(1, 'title');
+      this.resize();
+      window.addEventListener('resize', this._resizeBound);
+      this._bindInputs();
+      this.rafId = requestAnimationFrame(this._loopBound);
+    }
+
+    loadPhase(phaseNum, nextMode = 'playing') {
+      this.phase = phaseNum;
+      this.level = phaseNum === 2
+        ? window.CH.createLevel1Phase2()
+        : window.CH.createLevel1Phase1();
+
+      this.mode = nextMode;
+      this.runTime = 0;
+      this.jumps = 0;
+      this.potsNudged = 0;
+      this.movedDistance = 0;
+      this.mirrorTurns = 0;
+      this.kilnAwakened = false;
+      this.nearbyTablet = null;
+      this.nearbyMirror = null;
+      this.activeMirror = null;
+      this.pointerDraggingMirror = false;
+      this.particles = [];
+      this.beams = [];
+      this.keys.left = false;
+      this.keys.right = false;
+      this.keys.jump = false;
+      this.jumpBuffer = 0;
+      this.coyoteTimer = 0;
+
+      this.respawnPoint = { x: this.level.spawn.x, y: this.level.spawn.y };
+      this.player = this._createPlayer(this.level.spawn.x, this.level.spawn.y);
+      this._seedMotes();
+
+      // Snap camera cleanly on start
+      const scale = this._getScale();
+      const vw = this.renderer.viewW / scale;
+      const vh = this.renderer.viewH / scale;
+      this.camera.x = this._clamp(this.player.x - vw * 0.32, 0, Math.max(0, this.level.worldWidth - vw));
+      this.camera.y = this._clamp(560 - vh * 0.78, 40, Math.max(40, this.level.worldHeight - vh));
+      this.camera.shake = 0;
+
+      if (this.level.mirrors) {
+        this._updateBeams(0);
+      }
+
+      this._syncOverlays();
+      this._updateHUD();
+    }
+
+    _createPlayer(x, y) {
+      const scarf = [];
+      for (let i = 0; i < 6; i++) {
+        scarf.push({ x: x + 12 - i * 6, y: y + 18 });
+      }
+      return {
+        x,
+        y,
+        w: 24,
+        h: 48,
+        vx: 0,
+        vy: 0,
+        facing: 1,
+        onGround: false,
+        surface: 'stone',
+        scaleX: 1,
+        scaleY: 1,
+        animTime: 0,
+        scarf,
+        standingPlatform: null,
+      };
+    }
+
+    _seedMotes() {
+      this.motes = [];
+      const count = Math.min(72, Math.floor(this.level.worldWidth / 52));
+      for (let i = 0; i < count; i++) {
+        this.motes.push({
+          x: Math.random() * this.level.worldWidth,
+          y: 130 + Math.random() * 440,
+          r: 1.1 + Math.random() * 1.9,
+          vx: 6 + Math.random() * 12,
+          vy: -4 + Math.random() * 8,
+          alpha: 0.16 + Math.random() * 0.32,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+    }
+
+    start(phaseNum) {
+      this.audio.unlock();
+      if (phaseNum && phaseNum !== this.phase) {
+        this.loadPhase(phaseNum, 'playing');
+      } else {
+        this.mode = 'playing';
+        this._syncOverlays();
+      }
+      this.audio.playCheckpoint();
+    }
+
+    restartPhase() {
+      this.audio.unlock();
+      this.audio.playSoftReset();
+      this.loadPhase(this.phase, 'playing');
+    }
+
+    switchPhase() {
+      this.audio.unlock();
+      const target = this.phase === 1 ? 2 : 1;
+      this.loadPhase(target, 'playing');
+      this.audio.playCheckpoint();
+    }
+
+    keepExploring() {
+      this.mode = 'playing';
+      this._syncOverlays();
+    }
+
+    toggleControls() {
+      if (this.mode === 'title' || this.mode === 'complete') return;
+      if (this.mode === 'controls') {
+        this.mode = 'playing';
+      } else {
+        this.mode = 'controls';
+        this._releaseMirror();
+      }
+      this._syncOverlays();
+    }
+
+    closeInspect() {
+      if (this.mode === 'inspect') {
+        this.mode = 'playing';
+        this._syncOverlays();
+      }
+    }
+
+    toggleAudio() {
+      this.audio.unlock();
+      const muted = this.audio.toggleMute();
+      this.ui.setMuted(muted);
+    }
+
+    resize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      this.renderer.resize(w, h);
+    }
+
+    _getScale() {
+      return Math.max(0.76, Math.min(1.22, this.renderer.viewH / 680));
+    }
+
+    _screenToWorld(clientX, clientY) {
+      const rect = this.canvas.getBoundingClientRect();
+      const scale = this._getScale();
+      return {
+        x: (clientX - rect.left) / scale + this.camera.x,
+        y: (clientY - rect.top) / scale + this.camera.y,
+      };
+    }
+
+    _bindInputs() {
+      window.addEventListener('keydown', (e) => {
+        const code = e.code;
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(code)) {
+          e.preventDefault();
+        }
+        this.audio.unlock();
+
+        if (code === 'KeyM') {
+          this.toggleAudio();
+          return;
+        }
+
+        if (code === 'Slash' && e.shiftKey || code === 'F1') {
+          this.toggleControls();
+          return;
+        }
+
+        if (code === 'Escape') {
+          if (this.activeMirror) {
+            this._releaseMirror();
+          } else if (this.mode === 'inspect') {
+            this.closeInspect();
+          } else if (this.mode === 'controls') {
+            this.toggleControls();
+          }
+          return;
+        }
+
+        if (this.mode === 'title' && (code === 'Enter' || code === 'Space')) {
+          this.start(1);
+          return;
+        }
+
+        if (this.mode === 'inspect' && (code === 'KeyE' || code === 'Enter' || code === 'Space')) {
+          this.closeInspect();
+          return;
+        }
+
+        if (this.mode === 'controls' && (code === 'Enter' || code === 'Space')) {
+          this.toggleControls();
+          return;
+        }
+
+        if (code === 'KeyR' && (this.mode === 'playing' || this.mode === 'complete')) {
+          this.restartPhase();
+          return;
+        }
+
+        if (this.mode !== 'playing') return;
+
+        if (code === 'ArrowLeft' || code === 'KeyA') this.keys.left = true;
+        if (code === 'ArrowRight' || code === 'KeyD') this.keys.right = true;
+
+        if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') {
+          if (this.activeMirror) {
+            this._releaseMirror();
+          }
+          if (!this.keys.jump) {
+            this.jumpBuffer = 0.14;
+          }
+          this.keys.jump = true;
+        }
+
+        if (code === 'KeyE') {
+          this._handleInteract();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const code = e.code;
+        if (code === 'ArrowLeft' || code === 'KeyA') this.keys.left = false;
+        if (code === 'ArrowRight' || code === 'KeyD') this.keys.right = false;
+        if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') {
+          this.keys.jump = false;
+          // Variable jump height cut
+          if (this.player && this.player.vy < -170) {
+            this.player.vy *= 0.56;
+          }
+        }
+      });
+
+      // Allow intuitive direct mouse/touch dragging on the Bronze Heliostat Mirror!
+      this.canvas.addEventListener('pointerdown', (e) => {
+        if (this.mode !== 'playing' || !this.level.mirrors) return;
+        this.audio.unlock();
+        const wp = this._screenToWorld(e.clientX, e.clientY);
+        for (const m of this.level.mirrors) {
+          if (Math.hypot(wp.x - m.x, wp.y - m.y) <= m.radius + 48) {
+            this.activeMirror = m;
+            this.pointerDraggingMirror = true;
+            this.lastPointerX = e.clientX;
+            this.audio.playMirrorGrab(true);
+            this._syncPromptUI();
+            this.canvas.setPointerCapture(e.pointerId);
+            e.preventDefault();
+            return;
+          }
+        }
+      });
+
+      this.canvas.addEventListener('pointermove', (e) => {
+        if (!this.pointerDraggingMirror || !this.activeMirror) return;
+        const dx = e.clientX - this.lastPointerX;
+        this.lastPointerX = e.clientX;
+        this._rotateMirror(this.activeMirror, dx * 0.0085);
+      });
+
+      const endDrag = () => {
+        if (this.pointerDraggingMirror) {
+          this.pointerDraggingMirror = false;
+          // Keep keyboard control if player is standing next to mirror; otherwise release cleanly
+          if (!this.nearbyMirror) {
+            this._releaseMirror();
+          }
+        }
+      };
+      this.canvas.addEventListener('pointerup', endDrag);
+      this.canvas.addEventListener('pointercancel', endDrag);
+    }
+
+    handleTouchButton(action, pressed) {
+      this.audio.unlock();
+      if (action === 'left') this.keys.left = pressed;
+      if (action === 'right') this.keys.right = pressed;
+      if (action === 'jump') {
+        if (pressed) {
+          if (this.activeMirror) this._releaseMirror();
+          this.jumpBuffer = 0.14;
+          this.keys.jump = true;
+        } else {
+          this.keys.jump = false;
+          if (this.player && this.player.vy < -170) this.player.vy *= 0.56;
+        }
+      }
+      if (action === 'interact' && pressed && this.mode === 'playing') {
+        this._handleInteract();
+      }
+    }
+
+    _handleInteract() {
+      if (this.activeMirror) {
+        this._releaseMirror();
+        return;
+      }
+      if (this.nearbyMirror) {
+        this.activeMirror = this.nearbyMirror;
+        this.player.vx = 0;
+        this.audio.playMirrorGrab(true);
+        this._syncPromptUI();
+        return;
+      }
+      if (this.nearbyTablet) {
+        this.nearbyTablet.read = true;
+        this.audio.playInspect();
+        this.mode = 'inspect';
+        this.ui.showInspect(this.nearbyTablet);
+        this._syncOverlays();
+      }
+    }
+
+    _releaseMirror() {
+      if (!this.activeMirror) return;
+      this.activeMirror = null;
+      this.pointerDraggingMirror = false;
+      this.audio.playMirrorGrab(false);
+      this._syncPromptUI();
+    }
+
+    _rotateMirror(mirror, deltaRad) {
+      const prev = mirror.angle;
+      mirror.angle = this._clamp(mirror.angle + deltaRad, mirror.minAngle, mirror.maxAngle);
+      const actual = Math.abs(mirror.angle - prev);
+      if (actual > 0.0001) {
+        this.mirrorTurns += actual;
+        const step = Math.round(mirror.angle / 0.09);
+        if (step !== mirror.lastTickStep) {
+          mirror.lastTickStep = step;
+          const norm = (mirror.angle - mirror.minAngle) / (mirror.maxAngle - mirror.minAngle);
+          this.audio.playMirrorTick(norm);
+        }
+        this._spawnDustBurst(mirror.x, mirror.y, 1, 'rgba(247, 217, 150, 0.7)');
+      }
+    }
+
+    _loop(timestamp) {
+      if (!this.lastTime) this.lastTime = timestamp;
+      const dt = Math.min(0.04, Math.max(0.001, (timestamp - this.lastTime) / 1000));
+      this.lastTime = timestamp;
+      this.elapsed += dt;
+
+      this._update(dt);
+      this._render();
+
+      this.rafId = requestAnimationFrame(this._loopBound);
+    }
+
+    _update(dt) {
+      // Ambient dust motes always drift softly
+      for (const m of this.motes) {
+        m.x += m.vx * dt;
+        m.y += (m.vy + Math.sin(this.elapsed * 0.8 + m.phase) * 5) * dt;
+        if (m.x > this.level.worldWidth) m.x = 0;
+        if (m.y < 120) m.y = 560;
+        if (m.y > 580) m.y = 140;
+      }
+
+      // Always simulate live sunlight beams (even on title screen for living beauty!)
+      if (this.level.mirrors) {
+        this._updateBeams(dt);
+      }
+
+      if (this.mode === 'playing') {
+        this.runTime += dt;
+        this._updateActiveMirrorInput(dt);
+        this._updatePlayer(dt);
+        this._updatePlatforms(dt);
+        this._updateDoors(dt);
+        this._updatePots(dt);
+        this._updateShards();
+        this._updateCheckpoints(dt);
+        this._updateProximity();
+        this._checkGoal();
+      } else {
+        // Gentle idle breathing for scarf/dust even during title/overlay
+        this._updateScarf(dt);
+        this._updatePlatforms(dt);
+        this._updateDoors(dt);
+      }
+
+      this._updateParticles(dt);
+      this._updateCamera(dt);
+      this._updateHUD();
+      this._syncPromptUI();
+    }
+
+    _updateActiveMirrorInput(dt) {
+      if (!this.activeMirror) return;
+      const dir = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
+      if (dir !== 0) {
+        this._rotateMirror(this.activeMirror, dir * 1.15 * dt);
+      }
+      // Also auto-update player facing toward mirror center
+      const pCx = this.player.x + this.player.w / 2;
+      if (Math.abs(pCx - this.activeMirror.x) > 4) {
+        this.player.facing = pCx < this.activeMirror.x ? 1 : -1;
+      }
+    }
+
+    _updatePlayer(dt) {
+      const p = this.player;
+      const prevBottom = p.y + p.h;
+      const prevX = p.x;
+
+      if (this.activeMirror) {
+        // Hold steady while turning the heliostat wheel
+        p.vx *= Math.pow(0.001, dt);
+      } else {
+        const moveInput = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
+        const maxSpeed = 278;
+        const accel = p.onGround ? 1950 : 1280;
+        const decel = p.onGround ? 2100 : 520;
+
+        if (moveInput !== 0) {
+          p.vx += moveInput * accel * dt;
+          p.vx = this._clamp(p.vx, -maxSpeed, maxSpeed);
+          p.facing = moveInput;
+        } else {
+          if (Math.abs(p.vx) <= decel * dt) {
+            p.vx = 0;
+          } else {
+            p.vx -= Math.sign(p.vx) * decel * dt;
+          }
+        }
+      }
+
+      // Coyote time & jump buffer for responsive, joyful beginner platforming
+      if (p.onGround) {
+        this.coyoteTimer = 0.12;
+      } else {
+        this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
+      }
+      if (this.jumpBuffer > 0) {
+        this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
+      }
+
+      if (this.jumpBuffer > 0 && this.coyoteTimer > 0 && !this.activeMirror) {
+        p.vy = -515;
+        p.onGround = false;
+        p.standingPlatform = null;
+        this.coyoteTimer = 0;
+        this.jumpBuffer = 0;
+        this.jumps++;
+        p.scaleX = 0.82;
+        p.scaleY = 1.2;
+        this.audio.playJump();
+        this._spawnDustBurst(p.x + p.w / 2, p.y + p.h, 7, 'rgba(232, 198, 146, 0.72)');
+      }
+
+      // Gravity
+      const gravity = p.vy < 0 ? 1120 : 1380;
+      p.vy = Math.min(760, p.vy + gravity * dt);
+
+      // Build list of solid blockers (platforms + closed sanctuary doors)
+      const solidX = [];
+      for (const plat of this.level.platforms) {
+        if (plat.oneWay) continue;
+        if (plat.type === 'sunbridge' && !plat.active) continue;
+        solidX.push(plat);
+      }
+      if (this.level.doors) {
+        for (const d of this.level.doors) {
+          if (d.openAmount < 0.75) {
+            solidX.push({ x: d.x, y: d.y, w: d.w, h: d.h });
+          }
+        }
+      }
+
+      // Horizontal move & collide
+      p.x += p.vx * dt;
+      for (const b of solidX) {
+        if (this._overlap(p.x, p.y, p.w, p.h, b.x, b.y, b.w, b.h)) {
+          if (p.vx > 0) {
+            p.x = b.x - p.w;
+          } else if (p.vx < 0) {
+            p.x = b.x + b.w;
+          }
+          p.vx = 0;
+        }
+      }
+
+      // Vertical move & collide
+      const wasGround = p.onGround;
+      const fallSpeed = p.vy;
+      p.y += p.vy * dt;
+      p.onGround = false;
+      p.standingPlatform = null;
+
+      const allY = [...this.level.platforms];
+      if (this.level.doors) {
+        for (const d of this.level.doors) {
+          if (d.openAmount < 0.75) {
+            allY.push({ x: d.x, y: d.y, w: d.w, h: d.h, surface: 'stone' });
+          }
+        }
+      }
+
+      for (const plat of allY) {
+        if (plat.type === 'sunbridge' && !plat.active) continue;
+        if (plat.oneWay) {
+          if (p.vy >= 0 && prevBottom <= plat.y + 12 &&
+            p.x + p.w > plat.x + 2 && p.x < plat.x + plat.w - 2 &&
+            p.y + p.h >= plat.y && p.y + p.h <= plat.y + plat.h + 18) {
+            p.y = plat.y - p.h;
+            p.vy = 0;
+            p.onGround = true;
+            p.surface = plat.surface || 'wood';
+            p.standingPlatform = plat;
+          }
+          continue;
+        }
+
+        if (this._overlap(p.x, p.y, p.w, p.h, plat.x, plat.y, plat.w, plat.h)) {
+          if (p.vy >= 0 && prevBottom <= plat.y + 20) {
+            p.y = plat.y - p.h;
+            p.vy = 0;
+            p.onGround = true;
+            p.surface = plat.surface || 'stone';
+            p.standingPlatform = plat;
+          } else if (p.vy < 0) {
+            p.y = plat.y + plat.h;
+            p.vy = 0;
+          }
+        }
+      }
+
+      // Soft landing polish + audio + swaying plank spring dip
+      if (p.onGround && !wasGround && fallSpeed > 130) {
+        const impact = this._clamp(fallSpeed / 560, 0.25, 1);
+        p.scaleX = 1 + 0.18 * impact;
+        p.scaleY = 1 - 0.18 * impact;
+        this.audio.playLand(impact, p.surface);
+        this._spawnDustBurst(p.x + p.w / 2, p.y + p.h, Math.floor(4 + impact * 6), 'rgba(222, 184, 134, 0.65)');
+        if (p.standingPlatform && p.standingPlatform.type === 'sway') {
+          p.standingPlatform.velY += 130 * impact;
+        }
+      }
+
+      // Footstep foley & subtle dust puffs while walking
+      if (p.onGround && Math.abs(p.vx) > 45) {
+        p.animTime += dt * (Math.abs(p.vx) / 220);
+        this.stepTimer -= dt;
+        if (this.stepTimer <= 0) {
+          this.stepTimer = 0.28 / Math.max(0.7, Math.abs(p.vx) / 240);
+          this.audio.playStep(p.surface);
+          this._spawnDustBurst(p.x + p.w / 2, p.y + p.h, 2, 'rgba(218, 178, 128, 0.45)');
+        }
+      } else {
+        this.stepTimer = 0.08;
+      }
+
+      this.movedDistance += Math.abs(p.x - prevX);
+
+      // Squash-and-stretch spring recovery
+      p.scaleX += (1 - p.scaleX) * Math.min(1, dt * 14);
+      p.scaleY += (1 - p.scaleY) * Math.min(1, dt * 14);
+
+      // Safety fallback respawn if ever outside bounds
+      if (p.y > this.level.killY) {
+        p.x = this.respawnPoint.x;
+        p.y = this.respawnPoint.y;
+        p.vx = 0;
+        p.vy = 0;
+        this.audio.playSoftReset();
+      }
+
+      this._updateScarf(dt);
+    }
+
+    _updateScarf(dt) {
+      const p = this.player;
+      const anchorX = p.x + p.w / 2 - p.facing * 5;
+      const anchorY = p.y + 18;
+      p.scarf[0].x = anchorX;
+      p.scarf[0].y = anchorY;
+
+      for (let i = 1; i < p.scarf.length; i++) {
+        const prev = p.scarf[i - 1];
+        const curr = p.scarf[i];
+        // Soft workshop breeze drifting right-to-left or opposite player velocity
+        curr.x += (-p.facing * 26 - p.vx * 0.14) * dt;
+        curr.y += (Math.sin(this.elapsed * 3.5 + i * 0.9) * 18 + 14) * dt;
+        const dx = curr.x - prev.x;
+        const dy = curr.y - prev.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const target = 6.2;
+        if (dist > target) {
+          curr.x = prev.x + (dx / dist) * target;
+          curr.y = prev.y + (dy / dist) * target;
+        }
+      }
+    }
+
+    _updatePlatforms(dt) {
+      for (const plat of this.level.platforms) {
+        if (plat.type === 'sway') {
+          const k = 42;
+          const damp = 4.6;
+          const targetDip = (this.player && this.player.standingPlatform === plat) ? 10 : 0;
+          const force = (targetDip - plat.dip) * k - plat.velY * damp;
+          plat.velY += force * dt;
+          plat.dip += plat.velY * dt;
+          const newY = plat.baseY + plat.dip;
+          const dy = newY - plat.y;
+          plat.y = newY;
+          if (this.player && this.player.standingPlatform === plat) {
+            this.player.y += dy;
+          }
+        } else if (plat.type === 'sunbridge' && plat.active) {
+          plat.appearAlpha = Math.min(1, (plat.appearAlpha || 0) + dt * 2.2);
+        }
+      }
+    }
+
+    _updateDoors(dt) {
+      if (!this.level.doors) return;
+      for (const d of this.level.doors) {
+        const target = d.open ? 1 : 0;
+        d.openAmount += (target - d.openAmount) * Math.min(1, dt * 2.4);
+        d.y = d.closedY + (d.openY - d.closedY) * d.openAmount;
+      }
+    }
+
+    _updateBeams(dt) {
+      this.beams = [];
+      const receptors = this.level.receptors || [];
+      for (const r of receptors) {
+        r.litThisFrame = false;
+      }
+
+      for (const m of this.level.mirrors) {
+        // 1. Incoming roof oculus beam straight down onto mirror center
+        const hitX = m.x;
+        const hitY = m.y - 3;
+        this.beams.push({
+          sx: m.sourceX,
+          sy: m.sourceY,
+          ex: hitX,
+          ey: hitY,
+          isIncoming: true,
+          hitReceptor: false,
+        });
+
+        // 2. Law of reflection: r = d - 2(d·n)n
+        // Mirror normal points upward from reflective face rotated by m.angle
+        const nx = Math.sin(m.angle);
+        const ny = -Math.cos(m.angle);
+        const dx = m.incomingDir.x;
+        const dy = m.incomingDir.y;
+        const dot = dx * nx + dy * ny;
+        const rx = dx - 2 * dot * nx;
+        const ry = dy - 2 * dot * ny;
+        const rLen = Math.hypot(rx, ry) || 1;
+        const ux = rx / rLen;
+        const uy = ry / rLen;
+
+        let bestT = 1350;
+        let hitReceptor = null;
+
+        // Check walls, floors, ceiling, closed doors
+        for (const p of this.level.platforms) {
+          if (p.oneWay) continue;
+          if (p.type === 'sunbridge') continue;
+          const t = rayRect(hitX, hitY, ux, uy, p.x, p.y, p.w, p.h, bestT);
+          if (t !== null && t < bestT) bestT = t;
+        }
+        // Ceiling bar at y = 122
+        if (uy < -0.001) {
+          const tCeil = (122 - hitY) / uy;
+          if (tCeil > 2 && tCeil < bestT) bestT = tCeil;
+        }
+        if (this.level.doors) {
+          for (const d of this.level.doors) {
+            if (d.openAmount < 0.75) {
+              const t = rayRect(hitX, hitY, ux, uy, d.x, d.y, d.w, d.h, bestT);
+              if (t !== null && t < bestT) bestT = t;
+            }
+          }
+        }
+
+        // Check ceramic sun receptors (generous hit radius for friendly discovery)
+        for (const r of receptors) {
+          const t = rayCircle(hitX, hitY, ux, uy, r.x, r.y, r.radius + 14, bestT);
+          if (t !== null && t <= bestT) {
+            bestT = t;
+            hitReceptor = r;
+          }
+        }
+
+        const ex = hitX + ux * bestT;
+        const ey = hitY + uy * bestT;
+
+        this.beams.push({
+          sx: hitX,
+          sy: hitY,
+          ex,
+          ey,
+          isIncoming: false,
+          hitReceptor: Boolean(hitReceptor),
+        });
+
+        if (hitReceptor) {
+          hitReceptor.litThisFrame = true;
+          if (dt > 0 && Math.random() < 0.4) {
+            this._spawnDustBurst(ex, ey, 1, hitReceptor.kind === 'secret' ? 'rgba(156, 232, 250, 0.85)' : 'rgba(255, 224, 134, 0.9)');
+          }
+        }
+      }
+
+      // Charge / cool down receptors
+      if (dt > 0) {
+        let chargingMax = 0;
+        let anyCharging = false;
+
+        for (const r of receptors) {
+          if (r.active) continue;
+          if (r.litThisFrame) {
+            r.charge = Math.min(1, r.charge + dt / r.chargeTime);
+            anyCharging = true;
+            chargingMax = Math.max(chargingMax, r.charge);
+            if (r.charge >= 1) {
+              this._activateReceptor(r);
+            }
+          } else {
+            r.charge = Math.max(0, r.charge - dt * 0.65);
+          }
+        }
+
+        if (anyCharging && this.mode === 'playing') {
+          this.beamPulseTimer -= dt;
+          if (this.beamPulseTimer <= 0) {
+            this.beamPulseTimer = 0.16;
+            this.audio.playBeamPulse(chargingMax);
+          }
+        }
+      }
+    }
+
+    _activateReceptor(r) {
+      r.active = true;
+      r.charge = 1;
+      const isMain = r.id === 'seal-high';
+      this.audio.playReceptorIgnite(isMain);
+      this.camera.shake = Math.max(this.camera.shake, isMain ? 7 : 4);
+      this._spawnBurst(r.x, r.y, isMain ? 28 : 18, r.kind === 'secret' ? '#9ce6fa' : '#ffe294');
+
+      // Awaken linked sun-bridge platforms
+      for (const p of this.level.platforms) {
+        if (p.triggerId === r.id && !p.active) {
+          p.active = true;
+          p.appearAlpha = 0.1;
+          this._spawnBurst(p.x + p.w / 2, p.y + 10, 16, '#f6cd72');
+        }
+      }
+
+      // Slide open linked sanctuary shutter door
+      if (r.opensDoorId && this.level.doors) {
+        const door = this.level.doors.find((d) => d.id === r.opensDoorId);
+        if (door && !door.open) {
+          door.open = true;
+          this.kilnAwakened = true;
+          this.audio.playDoorOpen();
+        }
+      }
+
+      // Reveal secret Sun-Glaze Relic shard!
+      if (r.revealsShardId) {
+        const shard = this.level.shards.find((s) => s.id === r.revealsShardId);
+        if (shard) {
+          shard.hidden = false;
+          this._spawnBurst(shard.x, shard.y, 18, '#9ce6fa');
+        }
+      }
+    }
+
+    _updatePots(dt) {
+      const p = this.player;
+      for (const pot of this.level.pots) {
+        if (pot.broken) continue;
+        // Player nudge check
+        const dx = pot.x - (p.x + p.w / 2);
+        const dy = (pot.y - pot.h / 2) - (p.y + p.h / 2);
+        if (Math.abs(dx) < (p.w + pot.w) * 0.48 && Math.abs(dy) < (p.h + pot.h) * 0.48 && Math.abs(p.vx) > 25) {
+          pot.vx += p.vx * 0.42;
+          pot.vrot += (p.vx > 0 ? 1 : -1) * 3.8;
+          if (!pot.knocked) {
+            pot.knocked = true;
+            this.potsNudged++;
+            this.audio.playPotClink(false);
+          }
+        }
+        pot.x += pot.vx * dt;
+        pot.vx *= Math.pow(0.08, dt);
+        pot.rot = this._clamp(pot.rot + pot.vrot * dt, -1.2, 1.2);
+        pot.vrot *= Math.pow(0.06, dt);
+        if (Math.abs(pot.rot) > 0.25 && Math.abs(pot.rot) < 1.15) {
+          pot.vrot += Math.sign(pot.rot) * 5.2 * dt;
+        }
+      }
+    }
+
+    _updateShards() {
+      const cx = this.player.x + this.player.w / 2;
+      const cy = this.player.y + this.player.h / 2;
+      for (const s of this.level.shards) {
+        if (s.collected || s.hidden) continue;
+        if (s.hiddenUntilSeal) {
+          const seal = this.level.receptors && this.level.receptors.find((r) => r.id === s.hiddenUntilSeal);
+          if (seal && !seal.active) continue;
+        }
+        if (Math.hypot(cx - s.x, cy - s.y) < 34) {
+          s.collected = true;
+          this.audio.playShard();
+          this._spawnBurst(s.x, s.y, s.isRelic ? 22 : 12, s.isRelic ? '#ffe182' : '#96e4f7');
+        }
+      }
+    }
+
+    _updateCheckpoints(dt) {
+      const cx = this.player.x + this.player.w / 2;
+      for (const cp of this.level.checkpoints) {
+        if (!cp.lit && Math.abs(cx - cp.x) < 46 && Math.abs(this.player.y + this.player.h - cp.y) < 70) {
+          cp.lit = true;
+          this.respawnPoint = { x: cp.x - 12, y: cp.y - this.player.h };
+          this.audio.playCheckpoint();
+          this._spawnBurst(cp.x, cp.y - 65, 16, '#ffd67d');
+        }
+        cp.glow += ((cp.lit ? 1 : 0) - cp.glow) * Math.min(1, dt * 4);
+      }
+    }
+
+    _updateProximity() {
+      const cx = this.player.x + this.player.w / 2;
+      const cy = this.player.y + this.player.h / 2;
+
+      this.nearbyMirror = null;
+      if (this.level.mirrors) {
+        for (const m of this.level.mirrors) {
+          if (Math.hypot(cx - m.x, cy - (m.y + 34)) < 98) {
+            this.nearbyMirror = m;
+            break;
+          }
+        }
+      }
+      if (this.activeMirror && !this.nearbyMirror && !this.pointerDraggingMirror) {
+        this._releaseMirror();
+      }
+
+      this.nearbyTablet = null;
+      if (!this.nearbyMirror) {
+        for (const t of this.level.tablets) {
+          if (Math.hypot(cx - t.x, cy - (t.y - 26)) < 68) {
+            this.nearbyTablet = t;
+            break;
+          }
+        }
+      }
+    }
+
+    _checkGoal() {
+      if (this.mode !== 'playing' || this.completeShown) return;
+      const g = this.level.goal;
+      if (this._overlap(this.player.x, this.player.y, this.player.w, this.player.h, g.x, g.y, g.w, g.h)) {
+        this.kilnAwakened = true;
+        this.completeShown = true;
+        this.mode = 'complete';
+        this._releaseMirror();
+        this.audio.playComplete();
+        this._spawnBurst(g.x + g.w / 2, g.y + g.h * 0.5, 34, '#ffe18f');
+        const collected = this.level.shards.filter((s) => s.collected).length;
+        const requiredSeals = (this.level.receptors || []).filter((r) => r.required);
+        const litSeals = requiredSeals.filter((r) => r.active).length;
+        this.ui.showComplete({
+          phase: this.phase,
+          shards: `${collected} / ${this.level.shards.length}`,
+          time: this._formatTime(this.runTime),
+          jumps: this.jumps,
+          pots: this.potsNudged,
+          seals: `${litSeals} / ${requiredSeals.length}`,
+          angleChanges: Math.round(this.mirrorTurns * 57.3),
+        });
+        this._syncOverlays();
+      }
+    }
+
+    _updateParticles(dt) {
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const pt = this.particles[i];
+        pt.life -= dt;
+        if (pt.life <= 0) {
+          this.particles.splice(i, 1);
+          continue;
+        }
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += pt.gravity * dt;
+      }
+    }
+
+    _updateCamera(dt) {
+      const scale = this._getScale();
+      const vw = this.renderer.viewW / scale;
+      const vh = this.renderer.viewH / scale;
+
+      let focusX = this.player.x + this.player.w / 2 + this.player.facing * 70;
+      let focusY = this.player.y - 36;
+
+      // In Phase 2 while rotating the mirror, widen sightline eastward toward the Sun Receptors!
+      if (this.activeMirror) {
+        focusX = this.activeMirror.x + 210;
+        focusY = 390;
+      } else if (this.mode === 'title' && this.phase === 1) {
+        focusX = 520 + Math.sin(this.elapsed * 0.25) * 140;
+      }
+
+      const targetX = this._clamp(focusX - vw * 0.44, 0, Math.max(0, this.level.worldWidth - vw));
+      const targetY = this._clamp(focusY - vh * 0.56, 36, Math.max(36, this.level.worldHeight - vh));
+      const smooth = 1 - Math.exp(-dt * 5.2);
+      this.camera.x += (targetX - this.camera.x) * smooth;
+      this.camera.y += (targetY - this.camera.y) * smooth;
+
+      if (this.camera.shake > 0.05) {
+        this.camera.shakeX = (Math.random() - 0.5) * this.camera.shake * 2;
+        this.camera.shakeY = (Math.random() - 0.5) * this.camera.shake * 2;
+        this.camera.shake *= Math.pow(0.02, dt);
+      } else {
+        this.camera.shake = 0;
+        this.camera.shakeX = 0;
+        this.camera.shakeY = 0;
+      }
+    }
+
+    _spawnDustBurst(x, y, count, color) {
+      for (let i = 0; i < count; i++) {
+        this.particles.push({
+          x: x + (Math.random() - 0.5) * 14,
+          y: y - Math.random() * 6,
+          vx: (Math.random() - 0.5) * 70,
+          vy: -20 - Math.random() * 55,
+          size: 2.5 + Math.random() * 3.5,
+          alpha: 0.78,
+          color,
+          life: 0.35 + Math.random() * 0.35,
+          maxLife: 0.7,
+          gravity: 50,
+          shape: 'circle',
+        });
+      }
+    }
+
+    _spawnBurst(x, y, count, color) {
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+        const spd = 45 + Math.random() * 145;
+        this.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 35,
+          size: 3.5 + Math.random() * 4.5,
+          alpha: 0.95,
+          color,
+          life: 0.45 + Math.random() * 0.5,
+          maxLife: 0.95,
+          gravity: 160,
+          shape: 'diamond',
+          rot: Math.random() * Math.PI,
+        });
+      }
+    }
+
+    _render() {
+      this.renderer.render({
+        level: this.level,
+        camera: this.camera,
+        player: this.player,
+        particles: this.particles,
+        motes: this.motes,
+        beams: this.beams,
+        time: this.elapsed,
+        mode: this.mode,
+        nearbyTablet: this.nearbyTablet,
+        nearbyMirror: this.nearbyMirror,
+        activeMirror: this.activeMirror,
+        movedDistance: this.movedDistance,
+        jumps: this.jumps,
+        mirrorTurns: this.mirrorTurns,
+        kilnAwakened: this.kilnAwakened,
+      });
+    }
+
+    _syncOverlays() {
+      this.ui.syncMode(this.mode, this.phase);
+      this.completeShown = this.mode === 'complete';
+    }
+
+    _syncPromptUI() {
+      if (this.mode !== 'playing') {
+        this.ui.hidePrompt();
+        this.ui.hideMirrorDial();
+        return;
+      }
+      if (this.activeMirror) {
+        this.ui.hidePrompt();
+        const deg = Math.round((this.activeMirror.angle * 180) / Math.PI);
+        this.ui.showMirrorDial(deg);
+      } else if (this.nearbyMirror) {
+        this.ui.hideMirrorDial();
+        this.ui.showPrompt('E', 'Rotate Sun Mirror');
+      } else if (this.nearbyTablet) {
+        this.ui.hideMirrorDial();
+        this.ui.showPrompt('E', this.nearbyTablet.prompt || 'Inspect');
+      } else {
+        this.ui.hideMirrorDial();
+        this.ui.hidePrompt();
+      }
+    }
+
+    _updateHUD() {
+      const collected = this.level.shards.filter((s) => s.collected).length;
+      const requiredSeals = (this.level.receptors || []).filter((r) => r.required);
+      const litSeals = requiredSeals.filter((r) => r.active).length;
+      const progress = this._clamp(
+        (this.player.x - this.level.spawn.x) / (this.level.goal.x - this.level.spawn.x),
+        0,
+        1
+      );
+      this.ui.updateHUD({
+        phase: this.phase,
+        shards: collected,
+        totalShards: this.level.shards.length,
+        seals: litSeals,
+        totalSeals: requiredSeals.length,
+        progress,
+      });
+    }
+
+    _overlap(ax, ay, aw, ah, bx, by, bw, bh) {
+      return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+    }
+
+    _clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    _formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${m}:${rem < 10 ? '0' : ''}${rem}`;
+    }
+  }
+
+  window.CH.WorkshopGame = WorkshopGame;
+})();

@@ -99,7 +99,8 @@ body {
   color: var(--parchment);
 }
 
-.hud-shards {
+.hud-shards,
+.hud-seals {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -112,6 +113,97 @@ body {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--sun-gold);
+}
+
+.hud-seals {
+  border-color: rgba(247, 217, 150, 0.48);
+}
+
+.icon-sun-mini {
+  width: 18px;
+  height: 18px;
+  fill: rgba(247, 217, 150, 0.3);
+  stroke: var(--sun-gold);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.pill-btn {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(228, 181, 106, 0.34);
+  background: rgba(44, 28, 22, 0.72);
+  color: var(--sun-gold);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.pill-btn:hover {
+  border-color: var(--sun-gold);
+  background: rgba(68, 42, 30, 0.88);
+  transform: translateY(-1px);
+}
+
+.mirror-dial {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 22px;
+  border-radius: 14px;
+  background: rgba(26, 17, 14, 0.88);
+  border: 1px solid rgba(247, 217, 150, 0.56);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), 0 0 24px rgba(244, 188, 92, 0.14);
+  backdrop-filter: blur(10px);
+  z-index: 14;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.mirror-dial-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mirror-dial-label {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ochre);
+}
+
+.mirror-dial-angle {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--sun-gold);
+  font-variant-numeric: tabular-nums;
+  min-width: 52px;
+  text-align: right;
+}
+
+.mirror-dial-hints {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--parchment-muted);
+}
+
+.mirror-dial-hints span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .hud-divider {

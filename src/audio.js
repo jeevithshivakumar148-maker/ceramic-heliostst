@@ -353,6 +353,118 @@
       osc.start(now);
       osc.stop(now + 0.26);
     }
+
+    playMirrorGrab(grab = true) {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      if (grab) {
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(360, now + 0.08);
+      } else {
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(200, now + 0.09);
+      }
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    }
+
+    playMirrorTick(angleNorm = 0.5) {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const base = 360 + Math.max(0, Math.min(1, angleNorm)) * 180;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.62, now + 0.032);
+      gain.gain.setValueAtTime(0.055, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    }
+
+    playBeamPulse(progress = 0.5) {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const freq = 330 + progress * 330;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.045, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    }
+
+    playReceptorIgnite(isMain = false) {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const notes = isMain
+        ? [392.0, 493.88, 587.33, 783.99, 987.77]
+        : [440.0, 554.37, 659.25];
+      notes.forEach((f, idx) => {
+        const t = now + idx * 0.065;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(isMain ? 0.13 : 0.1, t);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + (isMain ? 1.5 : 0.9));
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + (isMain ? 1.6 : 1.0));
+      });
+    }
+
+    playDoorOpen() {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 180;
+      osc.frequency.setValueAtTime(72, now);
+      osc.frequency.linearRampToValueAtTime(54, now + 1.1);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 1.25);
+
+      if (this.noiseBuffer) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const nf = this.ctx.createBiquadFilter();
+        nf.type = 'bandpass';
+        nf.frequency.value = 210;
+        nf.Q.value = 1.1;
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.09, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+        src.connect(nf);
+        nf.connect(ng);
+        ng.connect(this.masterGain);
+        src.start(now, Math.random() * 0.5, 1.2);
+      }
+    }
   }
 
   window.CH.WorkshopAudio = WorkshopAudio;
