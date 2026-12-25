@@ -86,10 +86,16 @@
         if (isTouch && touchInteract) touchInteract.classList.add('hidden');
       },
 
-      showMirrorDial(deg, label) {
+      showMirrorDial(deg, label, railHint) {
         if (!mirrorDial) return;
         if (mirrorDialLabel) mirrorDialLabel.textContent = label || 'Heliostat Mirror';
         if (mirrorAngleReadout) mirrorAngleReadout.textContent = `${deg > 0 ? '+' : ''}${deg}°`;
+        const hints = mirrorDial.querySelector('.mirror-dial-hints');
+        if (hints) {
+          hints.innerHTML = railHint
+            ? `<span><kbd>A</kbd><kbd>D</kbd> Rotate</span><span><kbd>W</kbd><kbd>S</kbd> ${railHint.replace('W/S ', '')}</span><span><kbd>E</kbd> Release</span>`
+            : '<span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Rotate</span><span>or Drag</span><span><kbd>E</kbd> Release</span>';
+        }
         mirrorDial.classList.remove('hidden');
         if (isTouch && touchInteract) touchInteract.classList.remove('hidden');
       },

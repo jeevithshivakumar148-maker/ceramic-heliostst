@@ -837,12 +837,36 @@ a.hub-back-btn {
   border-top: 1px solid rgba(228, 181, 106, 0.14);
 }
 
+.hub-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(228, 181, 106, 0.2);
+}
+
+.hub-section-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ochre);
+}
+
+.hub-section-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  color: var(--parchment);
+}
+
 .card-1 { --card-accent: #df7e48; --card-glow: rgba(223, 126, 72, 0.28); }
 .card-2 { --card-accent: #e8b954; --card-glow: rgba(232, 185, 84, 0.28); }
 .card-3 { --card-accent: #f0a243; --card-glow: rgba(240, 162, 67, 0.3); }
 .card-4 { --card-accent: #d95747; --card-glow: rgba(217, 87, 71, 0.28); }
 .card-5 { --card-accent: #5aa9e6; --card-glow: rgba(90, 169, 230, 0.28); }
 .card-6 { --card-accent: #f6c453; --card-glow: rgba(246, 196, 83, 0.34); }
+.card-l2-1 { --card-accent: #52a6d8; --card-glow: rgba(82, 166, 216, 0.3); }
+.card-l2-2 { --card-accent: #4fb8a8; --card-glow: rgba(79, 184, 168, 0.32); }
 
 @media (max-width: 640px) {
   .hud {

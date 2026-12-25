@@ -338,15 +338,23 @@
 
         if (code === 'ArrowLeft' || code === 'KeyA') this.keys.left = true;
         if (code === 'ArrowRight' || code === 'KeyD') this.keys.right = true;
+        if (code === 'ArrowUp' || code === 'KeyW') this.keys.up = true;
+        if (code === 'ArrowDown' || code === 'KeyS') this.keys.down = true;
 
         if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') {
-          if (this.activeMirror) {
-            this._releaseMirror();
+          const slidingRail =
+            this.activeMirror &&
+            (code === 'ArrowUp' || code === 'KeyW') &&
+            (typeof this.activeMirror.railMinY === 'number' || typeof this.activeMirror.railMinX === 'number');
+          if (!slidingRail) {
+            if (this.activeMirror) {
+              this._releaseMirror();
+            }
+            if (!this.keys.jump) {
+              this.jumpBuffer = 0.14;
+            }
+            this.keys.jump = true;
           }
-          if (!this.keys.jump) {
-            this.jumpBuffer = 0.14;
-          }
-          this.keys.jump = true;
         }
 
         if (code === 'KeyE') {
@@ -358,6 +366,8 @@
         const code = e.code;
         if (code === 'ArrowLeft' || code === 'KeyA') this.keys.left = false;
         if (code === 'ArrowRight' || code === 'KeyD') this.keys.right = false;
+        if (code === 'ArrowUp' || code === 'KeyW') this.keys.up = false;
+        if (code === 'ArrowDown' || code === 'KeyS') this.keys.down = false;
         if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') {
           this.keys.jump = false;
           // Variable jump height cut
@@ -374,10 +384,18 @@
         const wp = this._screenToWorld(e.clientX, e.clientY);
         for (const m of this.level.mirrors) {
           if (m.fixed) continue;
-          if (Math.hypot(wp.x - m.x, wp.y - m.y) <= m.radius + 48) {
+          const distDish = Math.hypot(wp.x - m.x, wp.y - m.y);
+          const nearCarriage =
+            typeof m.railMinX === 'number' &&
+            Math.abs(wp.x - m.x) <= 44 &&
+            wp.y >= m.y + 18 &&
+            wp.y <= (m.pedestalBaseY || m.y + 60) + 18;
+          if (distDish <= m.radius + 48 || nearCarriage) {
             this.activeMirror = m;
             this.pointerDraggingMirror = true;
+            this.pointerDraggingRail = Boolean(e.shiftKey || (nearCarriage && distDish > m.radius + 16));
             this.lastPointerX = e.clientX;
+            this.lastPointerY = e.clientY;
             this.audio.playMirrorGrab(true);
             this._syncPromptUI();
             this.canvas.setPointerCapture(e.pointerId);
@@ -390,13 +408,24 @@
       this.canvas.addEventListener('pointermove', (e) => {
         if (!this.pointerDraggingMirror || !this.activeMirror) return;
         const dx = e.clientX - this.lastPointerX;
+        const dy = e.clientY - this.lastPointerY;
         this.lastPointerX = e.clientX;
-        this._rotateMirror(this.activeMirror, dx * 0.0085);
+        this.lastPointerY = e.clientY;
+        if (this.pointerDraggingRail) {
+          if (typeof this.activeMirror.railMinY === 'number') {
+            this._slideMirror(this.activeMirror, 'y', dy / this._getScale());
+          } else if (typeof this.activeMirror.railMinX === 'number') {
+            this._slideMirror(this.activeMirror, 'x', dx / this._getScale());
+          }
+        } else {
+          this._rotateMirror(this.activeMirror, dx * 0.0085);
+        }
       });
 
       const endDrag = () => {
         if (this.pointerDraggingMirror) {
           this.pointerDraggingMirror = false;
+          this.pointerDraggingRail = false;
           // Keep keyboard control if player is standing next to mirror; otherwise release cleanly
           if (!this.nearbyMirror) {
             this._releaseMirror();
@@ -576,16 +605,51 @@
       this._syncPromptUI();
     }
 
+    _slideMirror(mirror, axis, deltaPx) {
+      if (axis === 'y' && typeof mirror.railMinY === 'number') {
+        const prev = mirror.y;
+        mirror.y = this._clamp(mirror.y + deltaPx, mirror.railMinY, mirror.railMaxY);
+        if (Math.abs(mirror.y - prev) > 0.05) {
+          this.mirrorSlides = (this.mirrorSlides || 0) + Math.abs(mirror.y - prev);
+          this.blockSlideTimer -= 0.016;
+          if (this.blockSlideTimer <= 0) {
+            this.blockSlideTimer = 0.14;
+            this.audio.playBlockSlide();
+          }
+        }
+      } else if (axis === 'x' && typeof mirror.railMinX === 'number') {
+        const prev = mirror.x;
+        mirror.x = this._clamp(mirror.x + deltaPx, mirror.railMinX, mirror.railMaxX);
+        if (Math.abs(mirror.x - prev) > 0.05) {
+          this.mirrorSlides = (this.mirrorSlides || 0) + Math.abs(mirror.x - prev);
+          this.blockSlideTimer -= 0.016;
+          if (this.blockSlideTimer <= 0) {
+            this.blockSlideTimer = 0.14;
+            this.audio.playBlockSlide();
+          }
+        }
+      }
+    }
+
     _updateActiveMirrorInput(dt) {
       if (!this.activeMirror) return;
-      const dir = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
-      if (dir !== 0) {
-        this._rotateMirror(this.activeMirror, dir * 1.15 * dt);
+      const m = this.activeMirror;
+      const rotDir = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
+      if (rotDir !== 0) {
+        this._rotateMirror(m, rotDir * 1.15 * dt);
+      }
+      const railDir = (this.keys.down ? 1 : 0) - (this.keys.up ? 1 : 0);
+      if (railDir !== 0) {
+        if (typeof m.railMinY === 'number') {
+          this._slideMirror(m, 'y', railDir * 155 * dt);
+        } else if (typeof m.railMinX === 'number') {
+          this._slideMirror(m, 'x', -railDir * 165 * dt);
+        }
       }
       // Also auto-update player facing toward mirror center
       const pCx = this.player.x + this.player.w / 2;
-      if (Math.abs(pCx - this.activeMirror.x) > 4) {
-        this.player.facing = pCx < this.activeMirror.x ? 1 : -1;
+      if (Math.abs(pCx - m.x) > 4) {
+        this.player.facing = pCx < m.x ? 1 : -1;
       }
     }
 
@@ -1336,7 +1400,11 @@
       if (this.level.mirrors) {
         for (const m of this.level.mirrors) {
           if (m.fixed) continue;
-          if (Math.hypot(cx - m.x, cy - (m.y + 34)) < 98) {
+          const baseDist = Math.hypot(cx - m.x, cy - (m.y + 34));
+          const railDist = (typeof m.railMinY === 'number' || typeof m.railMinX === 'number')
+            ? Math.hypot(cx - m.x, cy - ((m.pedestalBaseY || m.y + 40) - 24))
+            : Infinity;
+          if (baseDist < 98 || railDist < 96) {
             this.nearbyMirror = m;
             break;
           }
@@ -1529,7 +1597,10 @@
       if (this.activeMirror) {
         this.ui.hidePrompt();
         const deg = Math.round((this.activeMirror.angle * 180) / Math.PI);
-        this.ui.showMirrorDial(deg, this.activeMirror.label);
+        const railHint = typeof this.activeMirror.railMinY === 'number'
+          ? 'W/S Lift Rail'
+          : (typeof this.activeMirror.railMinX === 'number' ? 'W/S Slide Rail' : '');
+        this.ui.showMirrorDial(deg, this.activeMirror.label, railHint);
       } else if (this.carriedBlock) {
         this.ui.hideMirrorDial();
         const sign = this.carriedBlock.polarity === 'pos' ? 'Red (+)' : 'Blue (−)';

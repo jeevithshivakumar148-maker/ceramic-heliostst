@@ -974,6 +974,35 @@
           continue;
         }
 
+        if (p.type === 'obstacle') {
+          // Carved sandstone light-blocking monolith (clearly legible optical obstacle!)
+          const oGrad = ctx.createLinearGradient(p.x, p.y, p.x + p.w, p.y);
+          oGrad.addColorStop(0, '#3a241c');
+          oGrad.addColorStop(0.22, '#7d523a');
+          oGrad.addColorStop(0.7, '#583829');
+          oGrad.addColorStop(1, '#261612');
+          ctx.fillStyle = oGrad;
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+          if (this.stonePattern) {
+            ctx.save();
+            ctx.globalAlpha = 0.52;
+            ctx.fillStyle = this.stonePattern;
+            ctx.fillRect(p.x + 2, p.y + 2, p.w - 4, p.h - 4);
+            ctx.restore();
+          }
+          // Heavy bronze framing bands top & bottom
+          ctx.fillStyle = '#a67b45';
+          ctx.fillRect(p.x - 4, p.y, p.w + 8, 9);
+          ctx.fillRect(p.x - 4, p.y + p.h - 9, p.w + 8, 9);
+          ctx.fillStyle = '#3d7285';
+          ctx.fillRect(p.x, p.y + 11, p.w, 6);
+          ctx.fillRect(p.x, p.y + p.h - 17, p.w, 6);
+          ctx.strokeStyle = 'rgba(247, 217, 150, 0.28)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(p.x + 1, p.y + 1, p.w - 2, p.h - 2);
+          continue;
+        }
+
         // Draw supporting legs/pillars behind one-way wooden drying tables & masonry stones
         if (p.legsTo) {
           ctx.fillStyle = '#4a2c1f';
@@ -1446,6 +1475,40 @@
           ctx.stroke();
         }
 
+        // Draw vertical elevator rail behind mirrors with railMinY/railMaxY
+        if (typeof m.railMinY === 'number' && typeof m.railMaxY === 'number') {
+          ctx.fillStyle = '#332019';
+          ctx.fillRect(m.x - 10, m.railMinY - 12, 20, (m.railMaxY - m.railMinY) + 24);
+          ctx.fillStyle = '#9f7540';
+          ctx.fillRect(m.x - 6, m.railMinY - 12, 4, (m.railMaxY - m.railMinY) + 24);
+          ctx.fillRect(m.x + 2, m.railMinY - 12, 4, (m.railMaxY - m.railMinY) + 24);
+          // Bronze upper & lower travel stops
+          ctx.fillStyle = '#d9ae6d';
+          ctx.fillRect(m.x - 16, m.railMinY - 16, 32, 8);
+          ctx.fillRect(m.x - 16, m.railMaxY + 8, 32, 8);
+          // Subtle tick notches along elevator column
+          ctx.fillStyle = 'rgba(255, 232, 178, 0.35)';
+          for (let ry = m.railMinY; ry <= m.railMaxY; ry += 28) {
+            ctx.fillRect(m.x - 13, ry, 4, 2);
+            ctx.fillRect(m.x + 9, ry, 4, 2);
+          }
+        }
+
+        // Draw horizontal sliding rail track under floor-carriage mirrors
+        if (typeof m.railMinX === 'number' && typeof m.railMaxX === 'number') {
+          const trackY = (m.pedestalBaseY || 528) - 8;
+          ctx.fillStyle = '#2d1c15';
+          ctx.fillRect(m.railMinX - 24, trackY, (m.railMaxX - m.railMinX) + 48, 12);
+          ctx.fillStyle = '#c49752';
+          ctx.fillRect(m.railMinX - 20, trackY + 2, (m.railMaxX - m.railMinX) + 40, 4);
+          ctx.fillStyle = '#3f7688';
+          ctx.fillRect(m.railMinX - 18, trackY + 7, (m.railMaxX - m.railMinX) + 36, 3);
+          // End stoppers
+          ctx.fillStyle = '#e5bd75';
+          ctx.fillRect(m.railMinX - 28, trackY - 6, 8, 18);
+          ctx.fillRect(m.railMaxX + 20, trackY - 6, 8, 18);
+        }
+
         // Fixed overhead ceiling mount bracket OR classic standing pedestal
         if (m.ceilingMount) {
           const topY = m.mountTopY || 120;
@@ -1468,25 +1531,45 @@
           ctx.arc(m.x, m.y - 26, 9, 0, Math.PI * 2);
           ctx.fill();
         } else {
-          // Stone-and-bronze pedestal base
+          // Stone-and-bronze pedestal base (or telescoping bronze lift column for vertical rail!)
           const baseY = m.pedestalBaseY;
-          ctx.fillStyle = '#573a2c';
-          ctx.fillRect(m.x - 30, baseY - 14, 60, 14);
-          ctx.fillStyle = '#8b5e3f';
-          ctx.fillRect(m.x - 22, baseY - 56, 44, 42);
+          if (typeof m.railMinY === 'number') {
+            ctx.fillStyle = '#5c3f2e';
+            ctx.fillRect(m.x - 14, m.y + 8, 28, Math.max(0, baseY - m.y - 8));
+            ctx.fillStyle = '#8b5e3f';
+            ctx.fillRect(m.x - 24, baseY - 14, 48, 14);
+          } else {
+            ctx.fillStyle = '#573a2c';
+            ctx.fillRect(m.x - 30, baseY - 14, 60, 14);
+            ctx.fillStyle = '#8b5e3f';
+            ctx.fillRect(m.x - 22, baseY - 56, 44, 42);
+            if (typeof m.railMinX === 'number') {
+              // Brass rolling carriage wheels
+              ctx.fillStyle = '#e3b366';
+              ctx.beginPath();
+              ctx.arc(m.x - 18, baseY - 6, 6, 0, Math.PI * 2);
+              ctx.arc(m.x + 18, baseY - 6, 6, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#2d1c15';
+              ctx.beginPath();
+              ctx.arc(m.x - 18, baseY - 6, 2.2, 0, Math.PI * 2);
+              ctx.arc(m.x + 18, baseY - 6, 2.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
           // Bronze yoke cradling the mirror pivot
           ctx.strokeStyle = '#b4874b';
           ctx.lineWidth = 7;
           ctx.lineCap = 'round';
           ctx.beginPath();
           ctx.moveTo(m.x - 32, m.y);
-          ctx.quadraticCurveTo(m.x - 28, baseY - 36, m.x, baseY - 36);
-          ctx.quadraticCurveTo(m.x + 28, baseY - 36, m.x + 32, m.y);
+          ctx.quadraticCurveTo(m.x - 28, m.y + 28, m.x, m.y + 28);
+          ctx.quadraticCurveTo(m.x + 28, m.y + 28, m.x + 32, m.y);
           ctx.stroke();
 
-          // Spinning bronze gear wheel attached to pedestal side
+          // Spinning bronze gear wheel attached to mirror carriage
           ctx.save();
-          ctx.translate(m.x, baseY - 34);
+          ctx.translate(m.x, typeof m.railMinY === 'number' ? m.y + 26 : baseY - 34);
           ctx.rotate(m.angle * 3.0);
           ctx.fillStyle = isActive ? '#e3b366' : '#9c7542';
           ctx.beginPath();
