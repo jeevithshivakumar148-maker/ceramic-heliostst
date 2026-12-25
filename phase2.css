@@ -1,0 +1,45 @@
+/* Phase 2 — Sun Mirror Gallery (Sunlit Bronze Theme) */
+.phase-2 {
+  --phase-accent: #e8b954;
+  --phase-accent-deep: #a87728;
+  --phase-glow: rgba(232, 185, 84, 0.38);
+  --phase-hud-bg: rgba(32, 24, 14, 0.72);
+}
+
+.phase-2 .hud-badge,
+.phase-2 .hud-shards,
+.phase-2 .hud-seals,
+.phase-2 .hud-collector,
+.phase-2 .hud-progress-wrap,
+.phase-2 .phase-tabs,
+.phase-2 .icon-btn,
+.phase-2 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 42%, transparent);
+}
+
+.phase-2 .hud-eyebrow,
+.phase-2 .title-kicker,
+.phase-2 .panel-eyebrow {
+  color: var(--phase-accent);
+}
+
+.phase-2 .phase-card-theme {
+  border-color: color-mix(in srgb, var(--phase-accent) 52%, transparent);
+  box-shadow: 0 24px 64px rgba(10, 6, 4, 0.62), 0 0 42px var(--phase-glow), inset 0 1px 0 rgba(255, 240, 200, 0.16);
+}
+
+.phase-2 .btn-primary,
+.phase-2 .phase-tab.active {
+  background: linear-gradient(180deg, var(--phase-accent), var(--phase-accent-deep));
+  border-color: rgba(255, 236, 194, 0.55);
+  box-shadow: 0 8px 24px var(--phase-glow);
+}
+
+.phase-2 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent-deep), var(--phase-accent));
+}
+
+.phase-2 .sun-emblem {
+  stroke: var(--phase-accent);
+}

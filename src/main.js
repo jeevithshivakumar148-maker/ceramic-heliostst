@@ -21,6 +21,7 @@
   const btnP3 = el('btn-p3');
   const btnP4 = el('btn-p4');
   const btnP5 = el('btn-p5');
+  const btnP6 = el('btn-p6');
 
   const titleOverlay = el('title-overlay');
   const inspectOverlay = el('inspect-overlay');
@@ -58,8 +59,16 @@
       btnP3.classList.toggle('active', phase === 3);
       btnP4.classList.toggle('active', phase === 4);
       btnP5.classList.toggle('active', phase === 5);
+      btnP6.classList.toggle('active', phase === 6);
 
-      if (phase === 5) {
+      if (phase === 6) {
+        hudEyebrow.textContent = 'Level 1 · Finale';
+        hudTitle.textContent = 'First Ancient Kiln';
+        progressLabel.textContent = 'To Ignited Kiln';
+        hudSeals.classList.remove('hidden');
+        hudSeals.title = 'Polarity Bridges Built';
+        hudCollector.classList.remove('hidden');
+      } else if (phase === 5) {
         hudEyebrow.textContent = 'Level 1 · Phase 5';
         hudTitle.textContent = 'Polarity Chasm';
         progressLabel.textContent = 'To Kiln Gate';
@@ -97,10 +106,11 @@
     updateHUD({ phase, shards, totalShards, seals, totalSeals, collectorCharge, progress }) {
       shardCount.textContent = String(shards);
       shardTotal.textContent = String(totalShards);
-      if (phase === 2 || phase === 4 || phase === 5) {
+      if (phase === 2 || phase === 4 || phase === 5 || phase === 6) {
         sealCount.textContent = String(seals);
         sealTotal.textContent = String(totalSeals);
-      } else if (phase === 3) {
+      }
+      if (phase === 3 || phase === 6) {
         const cp = Math.round((collectorCharge || 0) * 100);
         collectorFill.style.width = `${cp}%`;
         collectorPct.textContent = `${cp}%`;
@@ -188,15 +198,25 @@
         el('stat-jumps').textContent = stats.circuits;
         el('stat-pots').textContent = String(stats.bondsMade);
         btnNext.textContent = 'Next: Build Bridge';
-      } else {
-        el('complete-eyebrow').textContent = 'Level 1 Complete';
+      } else if (stats.phase === 5) {
+        el('complete-eyebrow').textContent = 'Phase 5 Complete';
         el('complete-title').textContent = 'First Bridge Forged';
         el('complete-body').textContent =
-          'Using opposite-polarity blocks across the ancient chasms, you crystallized stable bridges all the way to the Kiln Sanctuary and completed all 5 phases of Level 1!';
+          'Using opposite-polarity blocks across the ancient chasms, you crystallized stable bridges straight to the heart of the First Ancient Kiln!';
         el('stat-third-label').textContent = 'Bridges';
-        el('stat-fourth-label').textContent = 'Time';
+        el('stat-fourth-label').textContent = 'Bonds';
         el('stat-jumps').textContent = stats.bridges;
-        el('stat-pots').textContent = stats.time;
+        el('stat-pots').textContent = String(stats.bondsMade);
+        btnNext.textContent = 'Finale: Ignite Kiln';
+      } else {
+        el('complete-eyebrow').textContent = 'Level 1 Complete!';
+        el('complete-title').textContent = 'The First Kiln Burns';
+        el('complete-body').textContent =
+          'Mirrors aligned, solar conduits surging, and polarity bridges locked across the chasm — you have awakened the First Ancient Kiln and completed all six phases of Level 1!';
+        el('stat-third-label').textContent = 'Bridges';
+        el('stat-fourth-label').textContent = 'Collector';
+        el('stat-jumps').textContent = stats.bridges;
+        el('stat-pots').textContent = '100%';
         btnNext.textContent = 'Replay from Phase 1';
       }
       el('stat-shards').textContent = stats.shards;
@@ -211,11 +231,13 @@
   el('btn-start-phase3').addEventListener('click', () => game.start(3));
   el('btn-start-phase4').addEventListener('click', () => game.start(4));
   el('btn-start-phase5').addEventListener('click', () => game.start(5));
+  el('btn-start-phase6').addEventListener('click', () => game.start(6));
   btnP1.addEventListener('click', () => game.switchPhase(1));
   btnP2.addEventListener('click', () => game.switchPhase(2));
   btnP3.addEventListener('click', () => game.switchPhase(3));
   btnP4.addEventListener('click', () => game.switchPhase(4));
   btnP5.addEventListener('click', () => game.switchPhase(5));
+  btnP6.addEventListener('click', () => game.switchPhase(6));
   el('btn-audio').addEventListener('click', () => game.toggleAudio());
   el('btn-restart').addEventListener('click', () => game.restartPhase());
   el('btn-controls').addEventListener('click', () => game.toggleControls());

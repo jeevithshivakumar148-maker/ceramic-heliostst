@@ -1,0 +1,45 @@
+/* Phase 5 — Polarity Chasm (Crystal Glaze Theme) */
+.phase-5 {
+  --phase-accent: #5aa9e6;
+  --phase-accent-deep: #2b68a3;
+  --phase-glow: rgba(90, 169, 230, 0.36);
+  --phase-hud-bg: rgba(16, 22, 32, 0.72);
+}
+
+.phase-5 .hud-badge,
+.phase-5 .hud-shards,
+.phase-5 .hud-seals,
+.phase-5 .hud-collector,
+.phase-5 .hud-progress-wrap,
+.phase-5 .phase-tabs,
+.phase-5 .icon-btn,
+.phase-5 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 42%, transparent);
+}
+
+.phase-5 .hud-eyebrow,
+.phase-5 .title-kicker,
+.phase-5 .panel-eyebrow {
+  color: var(--phase-accent);
+}
+
+.phase-5 .phase-card-theme {
+  border-color: color-mix(in srgb, var(--phase-accent) 52%, transparent);
+  box-shadow: 0 24px 64px rgba(10, 6, 4, 0.62), 0 0 42px var(--phase-glow), inset 0 1px 0 rgba(255, 240, 200, 0.16);
+}
+
+.phase-5 .btn-primary,
+.phase-5 .phase-tab.active {
+  background: linear-gradient(180deg, var(--phase-accent), var(--phase-accent-deep));
+  border-color: rgba(255, 236, 194, 0.55);
+  box-shadow: 0 8px 24px var(--phase-glow);
+}
+
+.phase-5 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent-deep), var(--phase-accent));
+}
+
+.phase-5 .sun-emblem {
+  stroke: var(--phase-accent);
+}

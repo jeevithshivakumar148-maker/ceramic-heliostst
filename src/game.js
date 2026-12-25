@@ -44,15 +44,16 @@
   }
 
   class WorkshopGame {
-    constructor(canvas, ui) {
+    constructor(canvas, ui, options = {}) {
       this.canvas = canvas;
       this.ui = ui;
+      this.options = options;
       this.renderer = new window.CH.WorkshopRenderer(canvas);
       this.audio = new window.CH.WorkshopAudio();
 
-      this.phase = 1;
+      this.phase = options.initialPhase || 1;
       this.level = null;
-      this.mode = 'title'; // 'title' | 'playing' | 'inspect' | 'controls' | 'complete'
+      this.mode = options.initialMode || 'title'; // 'title' | 'playing' | 'inspect' | 'controls' | 'complete'
       this.lastTime = 0;
       this.rafId = 0;
       this.elapsed = 0;
@@ -97,7 +98,7 @@
       this._resizeBound = () => this.resize();
       this._loopBound = (ts) => this._loop(ts);
 
-      this.loadPhase(1, 'title');
+      this.loadPhase(this.phase, this.mode);
       this.resize();
       window.addEventListener('resize', this._resizeBound);
       this._bindInputs();
@@ -106,7 +107,9 @@
 
     loadPhase(phaseNum, nextMode = 'playing') {
       this.phase = phaseNum;
-      if (phaseNum === 5) {
+      if (phaseNum === 6) {
+        this.level = window.CH.createLevel1Phase6();
+      } else if (phaseNum === 5) {
         this.level = window.CH.createLevel1Phase5();
       } else if (phaseNum === 4) {
         this.level = window.CH.createLevel1Phase4();
@@ -223,7 +226,11 @@
 
     switchPhase(targetPhase) {
       this.audio.unlock();
-      const target = targetPhase || (this.phase < 5 ? this.phase + 1 : 1);
+      const target = targetPhase || (this.phase < 6 ? this.phase + 1 : 1);
+      if (this.options && typeof this.options.onNavigate === 'function') {
+        this.options.onNavigate(target);
+        return;
+      }
       this.loadPhase(target, 'playing');
       this.audio.playCheckpoint();
     }
@@ -306,7 +313,7 @@
         }
 
         if (this.mode === 'title' && (code === 'Enter' || code === 'Space')) {
-          this.start(1);
+          this.start(this.phase);
           return;
         }
 
@@ -1414,10 +1421,10 @@
       let focusX = this.player.x + this.player.w / 2 + this.player.facing * 70;
       let focusY = this.player.y - 36;
 
-      // In Phase 2/3 while rotating a mirror, shift sightline eastward toward the next target!
+      // In Phase 2/3/6 while rotating a mirror, shift sightline eastward toward the next target!
       if (this.activeMirror) {
-        focusX = this.activeMirror.x + (this.phase === 3 ? 280 : 210);
-        focusY = this.phase === 3 ? 355 : 390;
+        focusX = this.activeMirror.x + ((this.phase === 3 || this.phase === 6) ? 280 : 210);
+        focusY = (this.phase === 3 || this.phase === 6) ? 355 : 390;
       } else if (this.mode === 'title' && this.phase === 1) {
         focusX = 520 + Math.sin(this.elapsed * 0.25) * 140;
       }
@@ -1555,8 +1562,8 @@
         phase: this.phase,
         shards: collected,
         totalShards: this.level.shards.length,
-        seals: this.phase === 5 ? builtBridges : (this.phase === 4 ? litCircuits : litSeals),
-        totalSeals: this.phase === 5 ? bridges.length : (this.phase === 4 ? requiredCircuits.length : requiredSeals.length),
+        seals: (this.phase === 5 || this.phase === 6) ? builtBridges : (this.phase === 4 ? litCircuits : litSeals),
+        totalSeals: (this.phase === 5 || this.phase === 6) ? bridges.length : (this.phase === 4 ? requiredCircuits.length : requiredSeals.length),
         collectorCharge,
         progress,
       });

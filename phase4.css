@@ -1,0 +1,45 @@
+/* Phase 4 — Polarity Sanctum (Vermilion & Cobalt Theme) */
+.phase-4 {
+  --phase-accent: #d95747;
+  --phase-accent-deep: #2b6da8;
+  --phase-glow: rgba(217, 87, 71, 0.34);
+  --phase-hud-bg: rgba(22, 18, 28, 0.72);
+}
+
+.phase-4 .hud-badge,
+.phase-4 .hud-shards,
+.phase-4 .hud-seals,
+.phase-4 .hud-collector,
+.phase-4 .hud-progress-wrap,
+.phase-4 .phase-tabs,
+.phase-4 .icon-btn,
+.phase-4 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 42%, transparent);
+}
+
+.phase-4 .hud-eyebrow,
+.phase-4 .title-kicker,
+.phase-4 .panel-eyebrow {
+  color: var(--phase-accent);
+}
+
+.phase-4 .phase-card-theme {
+  border-color: color-mix(in srgb, var(--phase-accent) 52%, transparent);
+  box-shadow: 0 24px 64px rgba(10, 6, 4, 0.62), 0 0 42px var(--phase-glow), inset 0 1px 0 rgba(255, 240, 200, 0.16);
+}
+
+.phase-4 .btn-primary,
+.phase-4 .phase-tab.active {
+  background: linear-gradient(180deg, var(--phase-accent), var(--phase-accent-deep));
+  border-color: rgba(255, 236, 194, 0.55);
+  box-shadow: 0 8px 24px var(--phase-glow);
+}
+
+.phase-4 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent-deep), var(--phase-accent));
+}
+
+.phase-4 .sun-emblem {
+  stroke: var(--phase-accent);
+}

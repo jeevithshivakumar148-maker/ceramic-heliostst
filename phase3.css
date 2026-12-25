@@ -1,0 +1,45 @@
+/* Phase 3 — First Collector Hall (Molten Copper Theme) */
+.phase-3 {
+  --phase-accent: #f0a243;
+  --phase-accent-deep: #b8551f;
+  --phase-glow: rgba(240, 162, 67, 0.4);
+  --phase-hud-bg: rgba(34, 19, 12, 0.72);
+}
+
+.phase-3 .hud-badge,
+.phase-3 .hud-shards,
+.phase-3 .hud-seals,
+.phase-3 .hud-collector,
+.phase-3 .hud-progress-wrap,
+.phase-3 .phase-tabs,
+.phase-3 .icon-btn,
+.phase-3 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 42%, transparent);
+}
+
+.phase-3 .hud-eyebrow,
+.phase-3 .title-kicker,
+.phase-3 .panel-eyebrow {
+  color: var(--phase-accent);
+}
+
+.phase-3 .phase-card-theme {
+  border-color: color-mix(in srgb, var(--phase-accent) 52%, transparent);
+  box-shadow: 0 24px 64px rgba(10, 6, 4, 0.62), 0 0 42px var(--phase-glow), inset 0 1px 0 rgba(255, 240, 200, 0.16);
+}
+
+.phase-3 .btn-primary,
+.phase-3 .phase-tab.active {
+  background: linear-gradient(180deg, var(--phase-accent), var(--phase-accent-deep));
+  border-color: rgba(255, 236, 194, 0.55);
+  box-shadow: 0 8px 24px var(--phase-glow);
+}
+
+.phase-3 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent-deep), var(--phase-accent));
+}
+
+.phase-3 .sun-emblem {
+  stroke: var(--phase-accent);
+}

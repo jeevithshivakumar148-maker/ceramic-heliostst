@@ -1,0 +1,45 @@
+/* Phase 1 — Ancient Workshop (Terracotta Dawn Theme) */
+.phase-1 {
+  --phase-accent: #df7e48;
+  --phase-accent-deep: #b5512c;
+  --phase-glow: rgba(223, 126, 72, 0.36);
+  --phase-hud-bg: rgba(28, 18, 15, 0.68);
+}
+
+.phase-1 .hud-badge,
+.phase-1 .hud-shards,
+.phase-1 .hud-seals,
+.phase-1 .hud-collector,
+.phase-1 .hud-progress-wrap,
+.phase-1 .phase-tabs,
+.phase-1 .icon-btn,
+.phase-1 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 42%, transparent);
+}
+
+.phase-1 .hud-eyebrow,
+.phase-1 .title-kicker,
+.phase-1 .panel-eyebrow {
+  color: var(--phase-accent);
+}
+
+.phase-1 .phase-card-theme {
+  border-color: color-mix(in srgb, var(--phase-accent) 52%, transparent);
+  box-shadow: 0 24px 64px rgba(10, 6, 4, 0.62), 0 0 42px var(--phase-glow), inset 0 1px 0 rgba(255, 240, 200, 0.16);
+}
+
+.phase-1 .btn-primary,
+.phase-1 .phase-tab.active {
+  background: linear-gradient(180deg, var(--phase-accent), var(--phase-accent-deep));
+  border-color: rgba(255, 236, 194, 0.55);
+  box-shadow: 0 8px 24px var(--phase-glow);
+}
+
+.phase-1 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent-deep), var(--phase-accent));
+}
+
+.phase-1 .sun-emblem {
+  stroke: var(--phase-accent);
+}

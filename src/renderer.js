@@ -419,6 +419,18 @@
         } else if (g.id === 'p5-g-2b') {
           const b3 = level.polarityBridges && level.polarityBridges.find((b) => b.id === 'bridge-2b');
           if (b3 && b3.active) alpha = 0.16;
+        } else if (g.id === 'p6-g-b1') {
+          const b1 = level.polarityBridges && level.polarityBridges.find((b) => b.id === 'p6-bridge-1');
+          if (b1 && b1.active) alpha = 0.15;
+        } else if (g.id === 'p6-g-b2') {
+          const b2 = level.polarityBridges && level.polarityBridges.find((b) => b.id === 'p6-bridge-2');
+          if (b2 && b2.active) alpha = 0.15;
+        } else if (g.id === 'p6-g-m1') {
+          const m2 = level.mirrors && level.mirrors.find((m) => m.id === 'p6-mirror-2');
+          if (m2 && m2.isLit) alpha = 0.18;
+        } else if (g.id === 'p6-g-m2' || g.id === 'p6-g-col') {
+          const col = level.receptors && level.receptors.find((r) => r.id === 'p6-collector');
+          if (col && col.active) alpha = 0.15;
         }
         const float = Math.sin(time * 1.6 + g.x * 0.02) * 2;
         ctx.globalAlpha = alpha;

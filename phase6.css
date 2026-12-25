@@ -1,0 +1,45 @@
+/* Phase 6 — First Ancient Kiln (Kiln Fire Theme) */
+.phase-6 {
+  --phase-accent: #f6c453;
+  --phase-accent-deep: #b94a24;
+  --phase-glow: rgba(246, 196, 83, 0.44);
+  --phase-hud-bg: rgba(32, 18, 12, 0.76);
+}
+
+.phase-6 .hud-badge,
+.phase-6 .hud-shards,
+.phase-6 .hud-seals,
+.phase-6 .hud-collector,
+.phase-6 .hud-progress-wrap,
+.phase-6 .phase-tabs,
+.phase-6 .icon-btn,
+.phase-6 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 42%, transparent);
+}
+
+.phase-6 .hud-eyebrow,
+.phase-6 .title-kicker,
+.phase-6 .panel-eyebrow {
+  color: var(--phase-accent);
+}
+
+.phase-6 .phase-card-theme {
+  border-color: color-mix(in srgb, var(--phase-accent) 52%, transparent);
+  box-shadow: 0 24px 64px rgba(10, 6, 4, 0.62), 0 0 42px var(--phase-glow), inset 0 1px 0 rgba(255, 240, 200, 0.16);
+}
+
+.phase-6 .btn-primary,
+.phase-6 .phase-tab.active {
+  background: linear-gradient(180deg, var(--phase-accent), var(--phase-accent-deep));
+  border-color: rgba(255, 236, 194, 0.55);
+  box-shadow: 0 8px 24px var(--phase-glow);
+}
+
+.phase-6 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent-deep), var(--phase-accent));
+}
+
+.phase-6 .sun-emblem {
+  stroke: var(--phase-accent);
+}
