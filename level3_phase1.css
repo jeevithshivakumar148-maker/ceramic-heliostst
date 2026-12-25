@@ -1,0 +1,65 @@
+/* Level 3 · Phase 1 — Positive Block Control (Crimson Glaze & Burnished Iron Theme) */
+.l3-phase-1 {
+  --phase-accent: #e45c4b;
+  --phase-accent-deep: #8c241b;
+  --phase-gold: #f5cd70;
+  --phase-glow: rgba(228, 92, 75, 0.4);
+  --phase-hud-bg: rgba(30, 14, 14, 0.8);
+}
+
+.l3-phase-1 .hud-badge,
+.l3-phase-1 .hud-shards,
+.l3-phase-1 .hud-seals,
+.l3-phase-1 .hud-progress-wrap,
+.l3-phase-1 .phase-tabs,
+.l3-phase-1 .icon-btn,
+.l3-phase-1 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 50%, transparent);
+}
+
+.l3-phase-1 .plus-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #ff7864, #a8281e);
+  color: #fff6f2;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l3-phase-1 .hud-eyebrow,
+.l3-phase-1 .title-kicker,
+.l3-phase-1 .panel-eyebrow {
+  color: #ff9c8a;
+}
+
+.l3-phase-1 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(44, 20, 19, 0.94), rgba(20, 10, 10, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 58%, transparent);
+  box-shadow: 0 24px 66px rgba(10, 3, 3, 0.72), 0 0 46px var(--phase-glow), inset 0 1px 0 rgba(255, 210, 198, 0.16);
+}
+
+.l3-phase-1 .btn-primary,
+.l3-phase-1 .phase-tab.active {
+  background: linear-gradient(180deg, #e45c4b, #9c271d);
+  border-color: rgba(255, 216, 206, 0.58);
+  color: #fff6f2;
+  box-shadow: 0 8px 24px rgba(228, 92, 75, 0.38);
+}
+
+.l3-phase-1 .btn-primary:hover {
+  background: linear-gradient(180deg, #f2705e, #b03125);
+}
+
+.l3-phase-1 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent-deep), var(--phase-accent), var(--phase-gold));
+}
+
+.l3-phase-1 .sun-emblem {
+  stroke: #ff9c8a;
+}

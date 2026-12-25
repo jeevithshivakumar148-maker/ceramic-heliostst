@@ -1170,7 +1170,8 @@
         if (!pts || pts.length < 2) continue;
         const trigger =
           (level.receptors && level.receptors.find((r) => r.id === c.triggerId)) ||
-          (level.polarityCircuits && level.polarityCircuits.find((r) => r.id === c.triggerId));
+          (level.polarityCircuits && level.polarityCircuits.find((r) => r.id === c.triggerId)) ||
+          (level.bridgeSockets && level.bridgeSockets.find((s) => s.id === c.triggerId));
         const charge = trigger ? (trigger.active ? 1 : (trigger.charge || 0)) : 0;
         const isAwake = Boolean(trigger && trigger.active);
 

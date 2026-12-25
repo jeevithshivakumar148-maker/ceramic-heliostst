@@ -3,7 +3,7 @@
   window.CH.bootPhasePage({
     phase: 6,
     name: 'Level 2 Phase 6 — The Mirror Gate',
-    nextPage: 'index.html',
+    nextPage: 'level3_phase1.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel2Phase6();
     },

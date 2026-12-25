@@ -1206,7 +1206,8 @@
         if (s.hiddenUntilSeal) {
           const seal =
             (this.level.receptors && this.level.receptors.find((r) => r.id === s.hiddenUntilSeal)) ||
-            (this.level.polarityCircuits && this.level.polarityCircuits.find((c) => c.id === s.hiddenUntilSeal));
+            (this.level.polarityCircuits && this.level.polarityCircuits.find((c) => c.id === s.hiddenUntilSeal)) ||
+            (this.level.bridgeSockets && this.level.bridgeSockets.find((k) => k.id === s.hiddenUntilSeal));
           if (seal && !seal.active) continue;
         }
         if (Math.hypot(cx - s.x, cy - s.y) < 34) {
@@ -1352,22 +1353,63 @@
           const dist = Math.hypot((b.x + b.w / 2) - (sock.x + sock.w / 2), (b.y + b.h / 2) - (sock.y + sock.h / 2));
           if (dist < 42) {
             if (b.polarity === sock.expectedPolarity) {
-              // Opposite polarity to the far chasm anchor -> lock in & generate stable bridge!
+              // Lock polarity block neatly into designated socket!
               b.x = sock.x;
               b.y = sock.y;
               b.vx = 0;
               b.fixed = true;
               sock.lockedBlockId = b.id;
-              const br = bridges.find((x) => x.id === sock.bridgeId);
+              sock.active = true;
+              this.polarityConnectionsMade++;
+
+              const br = sock.bridgeId ? bridges.find((x) => x.id === sock.bridgeId) : null;
               if (br && !br.active) {
                 br.active = true;
                 br.progress = 0.08;
                 this.bridgesBuilt++;
-                this.polarityConnectionsMade++;
                 this.audio.playBridgeBuild();
                 this.camera.shake = Math.max(this.camera.shake, 7.5);
                 this._spawnBurst(sock.x + sock.w, sock.y + sock.h / 2, 26, '#ffe59c');
                 this._spawnBurst(br.x + br.w / 2, br.y + br.h / 2, 22, b.polarity === 'pos' ? '#ff8b78' : '#7ac8ff');
+              } else {
+                this.audio.playPolarityConnect();
+                this.camera.shake = Math.max(this.camera.shake, 4.5);
+                this._spawnBurst(sock.x + sock.w / 2, sock.y + sock.h / 2, 22, b.polarity === 'pos' ? '#ff8b78' : '#7ac8ff');
+              }
+
+              // Awaken any sunbridge platforms linked to this socket
+              for (const p of this.level.platforms) {
+                if (p.triggerId === sock.id && !p.active) {
+                  p.active = true;
+                  p.appearAlpha = 0.1;
+                  this._spawnBurst(p.x + p.w / 2, p.y + 10, 16, '#ffe294');
+                }
+              }
+
+              // Reveal any secret shard linked to this socket
+              if (sock.revealsShardId) {
+                const shard = this.level.shards.find((s) => s.id === sock.revealsShardId);
+                if (shard) {
+                  shard.hidden = false;
+                  this._spawnBurst(shard.x, shard.y, 20, '#ffe182');
+                }
+              }
+
+              // Open doors waiting for all designated sockets to be filled!
+              if (this.level.doors) {
+                for (const door of this.level.doors) {
+                  if (!door.open && Array.isArray(door.requiresAllSockets) && door.requiresAllSockets.length > 0) {
+                    const allFilled = door.requiresAllSockets.every((sid) => {
+                      const st = sockets.find((s) => s.id === sid);
+                      return Boolean(st && st.lockedBlockId);
+                    });
+                    if (allFilled) {
+                      door.open = true;
+                      this.kilnAwakened = true;
+                      this.audio.playDoorOpen();
+                    }
+                  }
+                }
               }
               break;
             } else {
@@ -1498,6 +1540,8 @@
         const litCircuits = requiredCircuits.filter((c) => c.active).length;
         const bridges = this.level.polarityBridges || [];
         const builtBridges = bridges.filter((b) => b.active).length;
+        const reqSockets = (this.level.bridgeSockets || []).filter((s) => !s.optional);
+        const lockedSockets = reqSockets.filter((s) => s.lockedBlockId).length;
         this.ui.showComplete({
           phase: this.phase,
           shards: `${collected} / ${this.level.shards.length}`,
@@ -1509,6 +1553,7 @@
           litMirrors: `${litMirrors} / ${(this.level.mirrors || []).length}`,
           circuits: `${litCircuits} / ${requiredCircuits.length}`,
           bridges: `${builtBridges} / ${bridges.length}`,
+          sockets: `${lockedSockets} / ${reqSockets.length}`,
           bondsMade: this.polarityConnectionsMade,
           angleChanges: Math.round(this.mirrorTurns * 57.3),
         });
@@ -1673,6 +1718,8 @@
       const litCircuits = requiredCircuits.filter((c) => c.active).length;
       const bridges = this.level.polarityBridges || [];
       const builtBridges = bridges.filter((b) => b.active).length;
+      const reqSockets = (this.level.bridgeSockets || []).filter((s) => !s.optional);
+      const lockedSockets = reqSockets.filter((s) => s.lockedBlockId).length;
       const collectors = (this.level.receptors || []).filter((r) => r.kind === 'collector');
       const litCollectors = collectors.filter((r) => r.active).length;
       const collectorCharge = collectors.length > 0
@@ -1687,12 +1734,16 @@
         ? litMirrors
         : (this.level.hudSealMode === 'collectors'
           ? litCollectors
-          : ((this.phase === 5 || this.phase === 6) ? builtBridges : (this.phase === 4 ? litCircuits : litSeals)));
+          : (this.level.hudSealMode === 'sockets'
+            ? lockedSockets
+            : ((this.phase === 5 || this.phase === 6) ? builtBridges : (this.phase === 4 ? litCircuits : litSeals))));
       const sealMax = this.level.hudSealMode === 'mirrors'
         ? (this.level.mirrors || []).length
         : (this.level.hudSealMode === 'collectors'
           ? collectors.length
-          : ((this.phase === 5 || this.phase === 6) ? bridges.length : (this.phase === 4 ? requiredCircuits.length : requiredSeals.length)));
+          : (this.level.hudSealMode === 'sockets'
+            ? reqSockets.length
+            : ((this.phase === 5 || this.phase === 6) ? bridges.length : (this.phase === 4 ? requiredCircuits.length : requiredSeals.length))));
       this.ui.updateHUD({
         phase: this.phase,
         shards: collected,
