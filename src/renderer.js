@@ -93,7 +93,12 @@
       // 6. Checkpoints (clay lanterns)
       this._drawCheckpoints(ctx, level, time);
 
-      // 6b. Phase 2 Ceramic Sun Receptors & Sliding Doors
+      // 6a. Phase 3 Energy Conduit Pipe Network (connects Collector -> Kiln Hearth)
+      if (level.conduits) {
+        this._drawConduits(ctx, level, time);
+      }
+
+      // 6b. Phase 2/3 Ceramic Sun Receptors, Collector & Sliding Doors
       if (level.receptors) {
         this._drawReceptors(ctx, level.receptors, time);
       }
@@ -375,6 +380,12 @@
         } else if (g.id === 'p2-g-west') {
           const west = level.receptors && level.receptors.find((r) => r.id === 'seal-secret');
           if (west && west.active) alpha = 0.1;
+        } else if (g.id === 'p3-g-m1') {
+          const m2 = level.mirrors && level.mirrors.find((m) => m.id === 'p3-mirror-2');
+          if (m2 && m2.isLit) alpha = 0.2;
+        } else if (g.id === 'p3-g-m2' || g.id === 'p3-g-col') {
+          const col = level.receptors && level.receptors.find((r) => r.id === 'collector-1');
+          if (col && col.active) alpha = 0.16;
         }
         const float = Math.sin(time * 1.6 + g.x * 0.02) * 2;
         ctx.globalAlpha = alpha;
@@ -1077,8 +1088,81 @@
       }
     }
 
+    _drawConduits(ctx, level, time) {
+      for (const c of level.conduits) {
+        const pts = c.points;
+        if (!pts || pts.length < 2) continue;
+        const trigger = level.receptors && level.receptors.find((r) => r.id === c.triggerId);
+        const charge = trigger ? (trigger.active ? 1 : trigger.charge) : 0;
+        const isAwake = trigger && trigger.active;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Heavy outer bronze-and-stone conduit housing
+        ctx.strokeStyle = '#36221b';
+        ctx.lineWidth = 18;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.stroke();
+
+        // Recessed copper-and-cobalt glaze trough
+        ctx.strokeStyle = isAwake ? '#c47b3b' : '#4a6e7c';
+        ctx.lineWidth = 9;
+        ctx.stroke();
+
+        // Glowing golden solar fluid racing down conduits as Collector charges & runs!
+        if (charge > 0.03) {
+          ctx.strokeStyle = isAwake
+            ? `rgba(255, 224, 132, ${0.88 + Math.sin(time * 5) * 0.12})`
+            : `rgba(255, 204, 102, ${0.25 + charge * 0.6})`;
+          ctx.lineWidth = 5;
+          ctx.stroke();
+
+          // Travelling glowing pulse beads along pipe segments
+          const speed = isAwake ? 190 : 95;
+          for (let i = 0; i < pts.length - 1; i++) {
+            const ax = pts[i].x;
+            const ay = pts[i].y;
+            const bx = pts[i + 1].x;
+            const by = pts[i + 1].y;
+            const len = Math.hypot(bx - ax, by - ay);
+            const steps = Math.max(1, Math.floor(len / 90));
+            for (let k = 0; k < steps; k++) {
+              const t = ((time * speed) / Math.max(40, len) + k / steps) % 1;
+              const px = ax + (bx - ax) * t;
+              const py = ay + (by - ay) * t;
+              ctx.fillStyle = '#fff5cf';
+              ctx.beginPath();
+              ctx.arc(px, py, isAwake ? 4.2 : 3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        // Bronze junction collars at vertices
+        for (const p of pts) {
+          ctx.fillStyle = isAwake ? '#d8a65a' : '#785838';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = isAwake ? '#fff0bd' : '#2d1c15';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
     _drawReceptors(ctx, receptors, time) {
       for (const r of receptors) {
+        if (r.kind === 'collector') {
+          this._drawCollector(ctx, r, time);
+          continue;
+        }
         ctx.save();
         const isLit = r.litThisFrame || r.active;
         const charge = r.active ? 1 : r.charge;
@@ -1154,6 +1238,109 @@
 
         ctx.restore();
       }
+    }
+
+    _drawCollector(ctx, r, time) {
+      ctx.save();
+      const charge = r.active ? 1 : r.charge;
+      const isLit = r.litThisFrame || r.active;
+      const spinSpeed = r.active ? 3.8 : isLit ? (0.4 + charge * 3.0) : 0.08;
+      const spin = time * spinSpeed;
+
+      // Towering masonry collector mount housing behind the parabolic core
+      ctx.fillStyle = '#3b241d';
+      ctx.fillRect(r.x - 36, r.y - 68, 72, 138);
+      ctx.fillStyle = '#5c3b2c';
+      ctx.fillRect(r.x - 28, r.y - 62, 56, 126);
+      // Heavy bronze intake ring brackets
+      ctx.strokeStyle = '#9f7540';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.radius + 15, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Expansive radiant halo when charging or fully activated
+      if (charge > 0.02) {
+        const pulse = 0.9 + Math.sin(time * 6) * 0.1;
+        const gr = (r.radius + 88) * (0.55 + charge * 0.65) * pulse;
+        const hg = ctx.createRadialGradient(r.x, r.y, 10, r.x, r.y, gr);
+        hg.addColorStop(0, `rgba(255, 240, 178, ${0.85 * charge})`);
+        hg.addColorStop(0.45, `rgba(244, 154, 58, ${0.42 * charge})`);
+        hg.addColorStop(1, 'rgba(244, 154, 58, 0)');
+        ctx.fillStyle = hg;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, gr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Outer dark ceramic collector bowl
+      ctx.fillStyle = '#291b16';
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.radius + 8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cobalt-to-incandescent-gold energized glaze disk
+      const diskGrad = ctx.createRadialGradient(r.x, r.y, 4, r.x, r.y, r.radius);
+      if (r.active) {
+        diskGrad.addColorStop(0, '#fff9dc');
+        diskGrad.addColorStop(0.55, '#f6be58');
+        diskGrad.addColorStop(1, '#c95c2d');
+      } else if (charge > 0.05) {
+        diskGrad.addColorStop(0, '#fff0c2');
+        diskGrad.addColorStop(0.5, '#d19242');
+        diskGrad.addColorStop(1, '#3d6f82');
+      } else {
+        diskGrad.addColorStop(0, '#5d9cb0');
+        diskGrad.addColorStop(0.65, '#335d6e');
+        diskGrad.addColorStop(1, '#1f3640');
+      }
+      ctx.fillStyle = diskGrad;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating bronze solar turbine blades inside the collector!
+      ctx.save();
+      ctx.translate(r.x, r.y);
+      ctx.rotate(spin);
+      const bladeCount = 6;
+      for (let i = 0; i < bladeCount; i++) {
+        ctx.rotate((Math.PI * 2) / bladeCount);
+        ctx.fillStyle = r.active ? '#fff0c2' : '#c69553';
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(12, -r.radius + 8);
+        ctx.lineTo(-4, -r.radius + 5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Central glowing ceramic lens core
+      ctx.fillStyle = r.active ? '#ffffff' : isLit ? '#ffe6a3' : '#9ad8e8';
+      ctx.beginPath();
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Crisp radial charge ring around collector rim
+      if (charge > 0.01 && !r.active) {
+        ctx.strokeStyle = '#fff3c4';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.radius + 10, -Math.PI / 2, -Math.PI / 2 + charge * Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Activated halo ring pulsing around the ignited First Collector
+      if (r.active) {
+        ctx.strokeStyle = `rgba(255, 240, 184, ${0.7 + Math.sin(time * 5) * 0.25})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.radius + 10, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.restore();
     }
 
     _drawDoors(ctx, doors) {
@@ -1264,12 +1451,18 @@
         ctx.fillRect(-m.radius + 4, 2, m.radius * 2 - 8, 5);
 
         // Mirror polished face (faces local UP: normal = (sin(a), -cos(a)))
-        ctx.fillStyle = '#d9f0f7';
+        const litFace = m.isLit !== false;
+        ctx.fillStyle = litFace ? '#d9f0f7' : '#5e8896';
         this._roundRect(ctx, -m.radius + 2, -6, m.radius * 2 - 4, 8, 3);
         ctx.fill();
-        // Incandescent sun glint hitting the mirror surface center
-        ctx.fillStyle = '#fff9df';
-        ctx.fillRect(-20, -7, 40, 5);
+        // Incandescent sun glint hitting the mirror surface center only when receiving sunlight!
+        if (litFace) {
+          ctx.fillStyle = '#fff9df';
+          ctx.fillRect(-20, -7, 40, 5);
+        } else {
+          ctx.fillStyle = 'rgba(200, 232, 242, 0.35)';
+          ctx.fillRect(-14, -6, 28, 3);
+        }
         // Subtle normal tick mark pointing outward so rotation angle reads effortlessly
         ctx.fillStyle = '#f7d996';
         ctx.beginPath();

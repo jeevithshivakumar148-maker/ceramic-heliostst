@@ -9,10 +9,16 @@
   const hudSeals = el('hud-seals');
   const sealCount = el('seal-count');
   const sealTotal = el('seal-total');
+  const hudCollector = el('hud-collector');
+  const collectorFill = el('hud-collector-fill');
+  const collectorPct = el('hud-collector-pct');
   const progressLabel = el('hud-progress-label');
   const progressFill = el('hud-progress-fill');
   const progressMarker = el('hud-progress-marker');
-  const btnPhaseSwitch = el('btn-phase-switch');
+
+  const btnP1 = el('btn-p1');
+  const btnP2 = el('btn-p2');
+  const btnP3 = el('btn-p3');
 
   const titleOverlay = el('title-overlay');
   const inspectOverlay = el('inspect-overlay');
@@ -24,6 +30,7 @@
   const promptText = el('prompt-text');
   const mirrorDial = el('mirror-dial');
   const mirrorAngleReadout = el('mirror-angle-readout');
+  const mirrorDialLabel = mirrorDial ? mirrorDial.querySelector('.mirror-dial-label') : null;
 
   const touchControls = el('touch-controls');
   const touchInteract = el('touch-interact');
@@ -44,27 +51,41 @@
         touchControls.classList.toggle('hidden', mode !== 'playing');
       }
 
-      if (phase === 2) {
+      btnP1.classList.toggle('active', phase === 1);
+      btnP2.classList.toggle('active', phase === 2);
+      btnP3.classList.toggle('active', phase === 3);
+
+      if (phase === 3) {
+        hudEyebrow.textContent = 'Level 1 · Phase 3';
+        hudTitle.textContent = 'First Collector Hall';
+        progressLabel.textContent = 'To Kiln Core';
+        hudSeals.classList.add('hidden');
+        hudCollector.classList.remove('hidden');
+      } else if (phase === 2) {
         hudEyebrow.textContent = 'Level 1 · Phase 2';
         hudTitle.textContent = 'Sun Mirror Gallery';
         progressLabel.textContent = 'To Sanctuary';
-        btnPhaseSwitch.textContent = 'Phase 1';
         hudSeals.classList.remove('hidden');
+        hudCollector.classList.add('hidden');
       } else {
         hudEyebrow.textContent = 'Level 1 · Phase 1';
         hudTitle.textContent = 'Ancient Workshop';
         progressLabel.textContent = 'To the Kiln';
-        btnPhaseSwitch.textContent = 'Phase 2';
         hudSeals.classList.add('hidden');
+        hudCollector.classList.add('hidden');
       }
     },
 
-    updateHUD({ phase, shards, totalShards, seals, totalSeals, progress }) {
+    updateHUD({ phase, shards, totalShards, seals, totalSeals, collectorCharge, progress }) {
       shardCount.textContent = String(shards);
       shardTotal.textContent = String(totalShards);
       if (phase === 2) {
         sealCount.textContent = String(seals);
         sealTotal.textContent = String(totalSeals);
+      } else if (phase === 3) {
+        const cp = Math.round((collectorCharge || 0) * 100);
+        collectorFill.style.width = `${cp}%`;
+        collectorPct.textContent = `${cp}%`;
       }
       const pct = Math.round(progress * 100);
       progressFill.style.width = `${pct}%`;
@@ -88,7 +109,10 @@
       if (isTouch) touchInteract.classList.add('hidden');
     },
 
-    showMirrorDial(deg) {
+    showMirrorDial(deg, label) {
+      if (mirrorDialLabel) {
+        mirrorDialLabel.textContent = label || 'Heliostat Mirror';
+      }
       mirrorAngleReadout.textContent = `${deg > 0 ? '+' : ''}${deg}°`;
       mirrorDial.classList.remove('hidden');
       if (isTouch) touchInteract.classList.remove('hidden');
@@ -115,19 +139,27 @@
         el('stat-fourth-label').textContent = 'Pots Nudged';
         el('stat-jumps').textContent = String(stats.jumps);
         el('stat-pots').textContent = String(stats.pots);
-        btnNext.classList.remove('hidden');
         btnNext.textContent = 'Next: Sun Mirror';
-      } else {
+      } else if (stats.phase === 2) {
         el('complete-eyebrow').textContent = 'Phase 2 Complete';
         el('complete-title').textContent = 'Sunlight Awakened';
         el('complete-body').textContent =
-          'By rotating the bronze heliostat mirror, you bent the noon sun across the ancient ceramic seals and unsealed the Kiln Sanctuary doorway.';
+          'By rotating the bronze heliostat mirror, you bent the noon sun across the ancient ceramic seals and unsealed the doorway toward the First Solar Collector.';
         el('stat-third-label').textContent = 'Sun Seals';
         el('stat-fourth-label').textContent = 'Arc Turned';
         el('stat-jumps').textContent = stats.seals;
         el('stat-pots').textContent = `${stats.angleChanges}°`;
-        btnNext.classList.remove('hidden');
-        btnNext.textContent = 'Return to Phase 1';
+        btnNext.textContent = 'Next: First Collector';
+      } else {
+        el('complete-eyebrow').textContent = 'Level 1 Complete';
+        el('complete-title').textContent = 'The First Collector Ignites';
+        el('complete-body').textContent =
+          'Your two-mirror sunlight relay spun the First Solar Collector to life, surging golden heat through the ancient copper conduits and awakening the Kiln Core!';
+        el('stat-third-label').textContent = 'Collector';
+        el('stat-fourth-label').textContent = 'Arc Turned';
+        el('stat-jumps').textContent = '100%';
+        el('stat-pots').textContent = `${stats.angleChanges}°`;
+        btnNext.textContent = 'Back to Phase 1';
       }
       el('stat-shards').textContent = stats.shards;
       el('stat-time').textContent = stats.time;
@@ -138,7 +170,10 @@
 
   el('btn-start').addEventListener('click', () => game.start(1));
   el('btn-start-phase2').addEventListener('click', () => game.start(2));
-  el('btn-phase-switch').addEventListener('click', () => game.switchPhase());
+  el('btn-start-phase3').addEventListener('click', () => game.start(3));
+  btnP1.addEventListener('click', () => game.switchPhase(1));
+  btnP2.addEventListener('click', () => game.switchPhase(2));
+  btnP3.addEventListener('click', () => game.switchPhase(3));
   el('btn-audio').addEventListener('click', () => game.toggleAudio());
   el('btn-restart').addEventListener('click', () => game.restartPhase());
   el('btn-controls').addEventListener('click', () => game.toggleControls());
@@ -169,6 +204,5 @@
   bindTouch('touch-jump', 'jump');
   bindTouch('touch-interact', 'interact');
 
-  // Expose handle for quick inspection in dev tools
   window.CH.game = game;
 })();

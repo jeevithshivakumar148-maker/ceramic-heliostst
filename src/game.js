@@ -99,9 +99,13 @@
 
     loadPhase(phaseNum, nextMode = 'playing') {
       this.phase = phaseNum;
-      this.level = phaseNum === 2
-        ? window.CH.createLevel1Phase2()
-        : window.CH.createLevel1Phase1();
+      if (phaseNum === 3) {
+        this.level = window.CH.createLevel1Phase3();
+      } else if (phaseNum === 2) {
+        this.level = window.CH.createLevel1Phase2();
+      } else {
+        this.level = window.CH.createLevel1Phase1();
+      }
 
       this.mode = nextMode;
       this.runTime = 0;
@@ -198,9 +202,9 @@
       this.loadPhase(this.phase, 'playing');
     }
 
-    switchPhase() {
+    switchPhase(targetPhase) {
       this.audio.unlock();
-      const target = this.phase === 1 ? 2 : 1;
+      const target = targetPhase || (this.phase < 3 ? this.phase + 1 : 1);
       this.loadPhase(target, 'playing');
       this.audio.playCheckpoint();
     }
@@ -728,94 +732,142 @@
 
     _updateBeams(dt) {
       this.beams = [];
+      const mirrors = this.level.mirrors || [];
       const receptors = this.level.receptors || [];
+
       for (const r of receptors) {
         r.litThisFrame = false;
       }
+      for (const m of mirrors) {
+        m.wasLit = Boolean(m.isLit);
+        m.isLit = m.receivesSunlight !== false;
+      }
 
-      for (const m of this.level.mirrors) {
-        // 1. Incoming roof oculus beam straight down onto mirror center
-        const hitX = m.x;
-        const hitY = m.y - 3;
+      // Trace every primary sunlit mirror with recursive multi-bounce raycasting (up to 4 bounces)
+      for (const sourceMirror of mirrors) {
+        if (sourceMirror.receivesSunlight === false) continue;
+
         this.beams.push({
-          sx: m.sourceX,
-          sy: m.sourceY,
-          ex: hitX,
-          ey: hitY,
+          sx: sourceMirror.sourceX,
+          sy: sourceMirror.sourceY,
+          ex: sourceMirror.x,
+          ey: sourceMirror.y - 3,
           isIncoming: true,
           hitReceptor: false,
         });
 
-        // 2. Law of reflection: r = d - 2(d·n)n
-        // Mirror normal points upward from reflective face rotated by m.angle
-        const nx = Math.sin(m.angle);
-        const ny = -Math.cos(m.angle);
-        const dx = m.incomingDir.x;
-        const dy = m.incomingDir.y;
-        const dot = dx * nx + dy * ny;
-        const rx = dx - 2 * dot * nx;
-        const ry = dy - 2 * dot * ny;
-        const rLen = Math.hypot(rx, ry) || 1;
-        const ux = rx / rLen;
-        const uy = ry / rLen;
+        let curMirror = sourceMirror;
+        let hitX = sourceMirror.x;
+        let hitY = sourceMirror.y - 3;
+        let dx = sourceMirror.incomingDir.x;
+        let dy = sourceMirror.incomingDir.y;
+        const visited = new Set([curMirror.id]);
 
-        let bestT = 1350;
-        let hitReceptor = null;
+        for (let bounce = 0; bounce < 4; bounce++) {
+          // True law of reflection off mirror normal n = (sin(a), -cos(a))
+          const nx = Math.sin(curMirror.angle);
+          const ny = -Math.cos(curMirror.angle);
+          const dot = dx * nx + dy * ny;
+          // Stop cleanly if ray hits the dark rear backing of a relay mirror
+          if (bounce > 0 && dot >= 0.04) {
+            break;
+          }
+          const rx = dx - 2 * dot * nx;
+          const ry = dy - 2 * dot * ny;
+          const rLen = Math.hypot(rx, ry) || 1;
+          const ux = rx / rLen;
+          const uy = ry / rLen;
 
-        // Check walls, floors, ceiling, closed doors
-        for (const p of this.level.platforms) {
-          if (p.oneWay) continue;
-          if (p.type === 'sunbridge') continue;
-          const t = rayRect(hitX, hitY, ux, uy, p.x, p.y, p.w, p.h, bestT);
-          if (t !== null && t < bestT) bestT = t;
-        }
-        // Ceiling bar at y = 122
-        if (uy < -0.001) {
-          const tCeil = (122 - hitY) / uy;
-          if (tCeil > 2 && tCeil < bestT) bestT = tCeil;
-        }
-        if (this.level.doors) {
-          for (const d of this.level.doors) {
-            if (d.openAmount < 0.75) {
-              const t = rayRect(hitX, hitY, ux, uy, d.x, d.y, d.w, d.h, bestT);
-              if (t !== null && t < bestT) bestT = t;
+          let bestT = 1350;
+          let hitReceptor = null;
+          let hitMirror = null;
+
+          // Check solid world geometry
+          for (const p of this.level.platforms) {
+            if (p.oneWay || p.type === 'sunbridge') continue;
+            const t = rayRect(hitX, hitY, ux, uy, p.x, p.y, p.w, p.h, bestT);
+            if (t !== null && t < bestT) bestT = t;
+          }
+          // Ceiling line
+          if (uy < -0.001) {
+            const tCeil = (122 - hitY) / uy;
+            if (tCeil > 2 && tCeil < bestT) bestT = tCeil;
+          }
+          // Closed sanctuary doors
+          if (this.level.doors) {
+            for (const d of this.level.doors) {
+              if (d.openAmount < 0.75) {
+                const t = rayRect(hitX, hitY, ux, uy, d.x, d.y, d.w, d.h, bestT);
+                if (t !== null && t < bestT) bestT = t;
+              }
             }
           }
-        }
 
-        // Check ceramic sun receptors (generous hit radius for friendly discovery)
-        for (const r of receptors) {
-          const t = rayCircle(hitX, hitY, ux, uy, r.x, r.y, r.radius + 14, bestT);
-          if (t !== null && t <= bestT) {
-            bestT = t;
-            hitReceptor = r;
+          // Check other relay mirrors!
+          for (const other of mirrors) {
+            if (visited.has(other.id)) continue;
+            const t = rayCircle(hitX, hitY, ux, uy, other.x, other.y, other.radius + 10, bestT);
+            if (t !== null && t < bestT) {
+              bestT = t;
+              hitMirror = other;
+              hitReceptor = null;
+            }
           }
-        }
 
-        const ex = hitX + ux * bestT;
-        const ey = hitY + uy * bestT;
-
-        this.beams.push({
-          sx: hitX,
-          sy: hitY,
-          ex,
-          ey,
-          isIncoming: false,
-          hitReceptor: Boolean(hitReceptor),
-        });
-
-        if (hitReceptor) {
-          hitReceptor.litThisFrame = true;
-          if (dt > 0 && Math.random() < 0.4) {
-            this._spawnDustBurst(ex, ey, 1, hitReceptor.kind === 'secret' ? 'rgba(156, 232, 250, 0.85)' : 'rgba(255, 224, 134, 0.9)');
+          // Check ceramic sun receptors & Solar Collector core
+          for (const r of receptors) {
+            const hitPad = r.kind === 'collector' ? 16 : 14;
+            const t = rayCircle(hitX, hitY, ux, uy, r.x, r.y, r.radius + hitPad, bestT);
+            if (t !== null && t <= bestT) {
+              bestT = t;
+              hitReceptor = r;
+              hitMirror = null;
+            }
           }
+
+          const ex = hitMirror ? hitMirror.x : hitX + ux * bestT;
+          const ey = hitMirror ? hitMirror.y : hitY + uy * bestT;
+
+          this.beams.push({
+            sx: hitX,
+            sy: hitY,
+            ex,
+            ey,
+            isIncoming: false,
+            hitReceptor: Boolean(hitReceptor || hitMirror),
+          });
+
+          if (hitMirror) {
+            hitMirror.isLit = true;
+            if (!hitMirror.wasLit && dt > 0 && this.mode === 'playing') {
+              this.audio.playRelayAwaken();
+              this._spawnBurst(hitMirror.x, hitMirror.y, 16, '#ffe59c');
+            }
+            visited.add(hitMirror.id);
+            curMirror = hitMirror;
+            hitX = hitMirror.x;
+            hitY = hitMirror.y;
+            dx = ux;
+            dy = uy;
+            continue;
+          }
+
+          if (hitReceptor) {
+            hitReceptor.litThisFrame = true;
+            if (dt > 0 && Math.random() < 0.45) {
+              const col = hitReceptor.kind === 'secret' ? 'rgba(156, 232, 250, 0.85)' : 'rgba(255, 224, 134, 0.92)';
+              this._spawnDustBurst(ex, ey, 1, col);
+            }
+          }
+          break;
         }
       }
 
-      // Charge / cool down receptors
+      // Charge / cool down receptors & First Solar Collector
       if (dt > 0) {
         let chargingMax = 0;
         let anyCharging = false;
+        let chargingCollector = false;
 
         for (const r of receptors) {
           if (r.active) continue;
@@ -823,11 +875,12 @@
             r.charge = Math.min(1, r.charge + dt / r.chargeTime);
             anyCharging = true;
             chargingMax = Math.max(chargingMax, r.charge);
+            if (r.kind === 'collector') chargingCollector = true;
             if (r.charge >= 1) {
               this._activateReceptor(r);
             }
           } else {
-            r.charge = Math.max(0, r.charge - dt * 0.65);
+            r.charge = Math.max(0, r.charge - dt * (r.kind === 'collector' ? 0.35 : 0.65));
           }
         }
 
@@ -835,7 +888,11 @@
           this.beamPulseTimer -= dt;
           if (this.beamPulseTimer <= 0) {
             this.beamPulseTimer = 0.16;
-            this.audio.playBeamPulse(chargingMax);
+            if (chargingCollector) {
+              this.audio.playCollectorHum(chargingMax);
+            } else {
+              this.audio.playBeamPulse(chargingMax);
+            }
           }
         }
       }
@@ -844,17 +901,22 @@
     _activateReceptor(r) {
       r.active = true;
       r.charge = 1;
-      const isMain = r.id === 'seal-high';
-      this.audio.playReceptorIgnite(isMain);
-      this.camera.shake = Math.max(this.camera.shake, isMain ? 7 : 4);
-      this._spawnBurst(r.x, r.y, isMain ? 28 : 18, r.kind === 'secret' ? '#9ce6fa' : '#ffe294');
+      const isCollector = r.kind === 'collector';
+      const isMain = r.id === 'seal-high' || isCollector;
+      if (isCollector) {
+        this.audio.playKilnIgnite();
+      } else {
+        this.audio.playReceptorIgnite(isMain);
+      }
+      this.camera.shake = Math.max(this.camera.shake, isCollector ? 11 : isMain ? 7 : 4);
+      this._spawnBurst(r.x, r.y, isCollector ? 40 : isMain ? 28 : 18, r.kind === 'secret' ? '#9ce6fa' : '#ffe294');
 
-      // Awaken linked sun-bridge platforms
+      // Awaken linked sun-bridge / energy-bridge platforms
       for (const p of this.level.platforms) {
         if (p.triggerId === r.id && !p.active) {
           p.active = true;
           p.appearAlpha = 0.1;
-          this._spawnBurst(p.x + p.w / 2, p.y + 10, 16, '#f6cd72');
+          this._spawnBurst(p.x + p.w / 2, p.y + 10, 18, '#f6cd72');
         }
       }
 
@@ -1010,10 +1072,10 @@
       let focusX = this.player.x + this.player.w / 2 + this.player.facing * 70;
       let focusY = this.player.y - 36;
 
-      // In Phase 2 while rotating the mirror, widen sightline eastward toward the Sun Receptors!
+      // In Phase 2/3 while rotating a mirror, shift sightline eastward toward the next target!
       if (this.activeMirror) {
-        focusX = this.activeMirror.x + 210;
-        focusY = 390;
+        focusX = this.activeMirror.x + (this.phase === 3 ? 280 : 210);
+        focusY = this.phase === 3 ? 355 : 390;
       } else if (this.mode === 'title' && this.phase === 1) {
         focusX = 520 + Math.sin(this.elapsed * 0.25) * 140;
       }
@@ -1108,10 +1170,10 @@
       if (this.activeMirror) {
         this.ui.hidePrompt();
         const deg = Math.round((this.activeMirror.angle * 180) / Math.PI);
-        this.ui.showMirrorDial(deg);
+        this.ui.showMirrorDial(deg, this.activeMirror.label);
       } else if (this.nearbyMirror) {
         this.ui.hideMirrorDial();
-        this.ui.showPrompt('E', 'Rotate Sun Mirror');
+        this.ui.showPrompt('E', this.nearbyMirror.label ? `Rotate ${this.nearbyMirror.label}` : 'Rotate Sun Mirror');
       } else if (this.nearbyTablet) {
         this.ui.hideMirrorDial();
         this.ui.showPrompt('E', this.nearbyTablet.prompt || 'Inspect');
@@ -1125,6 +1187,8 @@
       const collected = this.level.shards.filter((s) => s.collected).length;
       const requiredSeals = (this.level.receptors || []).filter((r) => r.required);
       const litSeals = requiredSeals.filter((r) => r.active).length;
+      const collector = (this.level.receptors || []).find((r) => r.kind === 'collector');
+      const collectorCharge = collector ? (collector.active ? 1 : collector.charge) : 0;
       const progress = this._clamp(
         (this.player.x - this.level.spawn.x) / (this.level.goal.x - this.level.spawn.x),
         0,
@@ -1136,6 +1200,7 @@
         totalShards: this.level.shards.length,
         seals: litSeals,
         totalSeals: requiredSeals.length,
+        collectorCharge,
         progress,
       });
     }

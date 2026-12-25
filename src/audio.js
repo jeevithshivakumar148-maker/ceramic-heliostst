@@ -465,6 +465,81 @@
         src.start(now, Math.random() * 0.5, 1.2);
       }
     }
+
+    playRelayAwaken() {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99];
+      notes.forEach((f, idx) => {
+        const t = now + idx * 0.045;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(0.11, t);
+        gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.55);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + 0.6);
+      });
+    }
+
+    playCollectorHum(progress = 0.5) {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      const base = 180 + progress * 260;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.linearRampToValueAtTime(base * 1.12, now + 0.16);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.055 + progress * 0.03, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    }
+
+    playKilnIgnite() {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      // Grand resonant kiln turbine ignition chord
+      const chord = [110, 164.81, 220, 277.18, 329.63, 440, 659.25, 880];
+      chord.forEach((f, idx) => {
+        const t = now + idx * 0.075;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = idx < 3 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(idx < 2 ? 0.11 : 0.095, t);
+        gain.gain.exponentialRampToValueAtTime(0.0007, t + 2.8);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + 2.9);
+      });
+      // Soft furnace rush whoosh
+      if (this.noiseBuffer) {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const nf = this.ctx.createBiquadFilter();
+        nf.type = 'lowpass';
+        nf.frequency.setValueAtTime(180, now);
+        nf.frequency.exponentialRampToValueAtTime(920, now + 0.45);
+        nf.frequency.exponentialRampToValueAtTime(220, now + 2.1);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.001, now);
+        ng.gain.linearRampToValueAtTime(0.14, now + 0.22);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 2.2);
+        src.connect(nf);
+        nf.connect(ng);
+        ng.connect(this.masterGain);
+        src.start(now, 0, 2.3);
+      }
+    }
   }
 
   window.CH.WorkshopAudio = WorkshopAudio;
