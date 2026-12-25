@@ -3,12 +3,12 @@
   window.CH.bootPhasePage({
     phase: 3,
     name: 'Level 3 Phase 3 — Stable Bridge Formation',
-    nextPage: 'index.html',
+    nextPage: 'level3_phase4.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel3Phase3();
     },
     onNavigate: function (targetPhase) {
-      if (targetPhase >= 1 && targetPhase <= 3) {
+      if (targetPhase >= 1 && targetPhase <= 4) {
         window.location.href = `level3_phase${targetPhase}.html?autoplay=1`;
       } else {
         window.location.href = 'index.html';
