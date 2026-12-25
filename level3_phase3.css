@@ -1,0 +1,65 @@
+/* Level 3 · Phase 3 — Stable Bridge Formation (Violet Arc & Gold Energy Theme) */
+.l3-phase-3 {
+  --phase-accent: #a66ee8;
+  --phase-accent-deep: #5a2b8f;
+  --phase-gold: #f7d276;
+  --phase-glow: rgba(166, 110, 232, 0.4);
+  --phase-hud-bg: rgba(24, 14, 34, 0.82);
+}
+
+.l3-phase-3 .hud-badge,
+.l3-phase-3 .hud-shards,
+.l3-phase-3 .hud-seals,
+.l3-phase-3 .hud-progress-wrap,
+.l3-phase-3 .phase-tabs,
+.l3-phase-3 .icon-btn,
+.l3-phase-3 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 52%, transparent);
+}
+
+.l3-phase-3 .pair-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #e45c4b 0%, #4c9be8 100%);
+  color: #fffaf4;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l3-phase-3 .hud-eyebrow,
+.l3-phase-3 .title-kicker,
+.l3-phase-3 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l3-phase-3 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(36, 22, 52, 0.94), rgba(16, 10, 24, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 58%, transparent);
+  box-shadow: 0 24px 66px rgba(8, 3, 16, 0.72), 0 0 46px var(--phase-glow), inset 0 1px 0 rgba(232, 210, 255, 0.16);
+}
+
+.l3-phase-3 .btn-primary,
+.l3-phase-3 .phase-tab.active {
+  background: linear-gradient(180deg, #a66ee8, #5a2b8f);
+  border-color: rgba(238, 220, 255, 0.6);
+  color: #fffaff;
+  box-shadow: 0 8px 24px rgba(166, 110, 232, 0.38);
+}
+
+.l3-phase-3 .btn-primary:hover {
+  background: linear-gradient(180deg, #bc88f5, #6c38a8);
+}
+
+.l3-phase-3 .hud-progress-fill {
+  background: linear-gradient(90deg, #e45c4b, var(--phase-gold), #4c9be8);
+}
+
+.l3-phase-3 .sun-emblem {
+  stroke: var(--phase-gold);
+}

@@ -873,6 +873,7 @@ a.hub-back-btn {
 .card-l2-6 { --card-accent: #f3c456; --card-glow: rgba(243, 196, 86, 0.38); }
 .card-l3-1 { --card-accent: #e45c4b; --card-glow: rgba(228, 92, 75, 0.34); }
 .card-l3-2 { --card-accent: #4c9be8; --card-glow: rgba(76, 155, 232, 0.36); }
+.card-l3-3 { --card-accent: #a66ee8; --card-glow: rgba(166, 110, 232, 0.38); }
 
 @media (max-width: 640px) {
   .hud {
