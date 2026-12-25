@@ -1,0 +1,1256 @@
+(function () {
+  window.CH = window.CH || {};
+
+  class WorkshopRenderer {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.viewW = 1280;
+      this.viewH = 720;
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.noisePattern = null;
+      this.stonePattern = null;
+      this._buildPatterns();
+    }
+
+    _buildPatterns() {
+      // Subtle ceramic/plaster grain tile for warm tactile surfaces
+      const gCanvas = document.createElement('canvas');
+      gCanvas.width = 96;
+      gCanvas.height = 96;
+      const g = gCanvas.getContext('2d');
+      for (let i = 0; i < 420; i++) {
+        const x = Math.random() * 96;
+        const y = Math.random() * 96;
+        const a = Math.random() * 0.08;
+        g.fillStyle = i % 2 === 0 ? `rgba(255,232,190,${a})` : `rgba(20,10,6,${a * 1.4})`;
+        g.fillRect(x, y, 2, 2);
+      }
+      this.noisePattern = this.ctx.createPattern(gCanvas, 'repeat');
+
+      // Warm weathered sandstone ashlar texture
+      const sCanvas = document.createElement('canvas');
+      sCanvas.width = 128;
+      sCanvas.height = 64;
+      const s = sCanvas.getContext('2d');
+      s.fillStyle = '#5c3c2e';
+      s.fillRect(0, 0, 128, 64);
+      s.strokeStyle = 'rgba(26, 16, 12, 0.36)';
+      s.lineWidth = 2;
+      s.strokeRect(1, 1, 62, 30);
+      s.strokeRect(65, 1, 62, 30);
+      s.strokeRect(-31, 33, 62, 30);
+      s.strokeRect(33, 33, 62, 30);
+      s.strokeRect(97, 33, 62, 30);
+      // Slight sunlit upper bevels
+      s.fillStyle = 'rgba(247, 217, 150, 0.06)';
+      s.fillRect(2, 2, 60, 4);
+      s.fillRect(66, 2, 60, 4);
+      s.fillRect(34, 34, 60, 4);
+      this.stonePattern = this.ctx.createPattern(sCanvas, 'repeat');
+    }
+
+    resize(w, h) {
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.viewW = w;
+      this.viewH = h;
+      this.canvas.width = Math.max(1, Math.floor(w * this.dpr));
+      this.canvas.height = Math.max(1, Math.floor(h * this.dpr));
+    }
+
+    render(state) {
+      const ctx = this.ctx;
+      const { level, camera, player, particles, motes, time, mode, nearbyTablet } = state;
+
+      ctx.save();
+      ctx.scale(this.dpr, this.dpr);
+
+      // Compute balanced responsive world scale so vertical workshop reads majestically on every screen
+      const scale = Math.max(0.76, Math.min(1.22, this.viewH / 680));
+      const worldViewW = this.viewW / scale;
+      const worldViewH = this.viewH / scale;
+
+      // 1. Exterior sky + distant canyon ruins seen through tall workshop arches
+      this._drawBackdrop(ctx, camera, time, worldViewW, worldViewH);
+
+      // Transform into world camera coordinates
+      ctx.save();
+      ctx.scale(scale, scale);
+      ctx.translate(-camera.x + camera.shakeX, -camera.y + camera.shakeY);
+
+      // 2. Interior workshop back wall, arches, ceiling beams & pillars
+      this._drawWorkshopArchitecture(ctx, level, camera, worldViewW, time);
+
+      // 3. Back volumetric sunbeams (soft haze behind props)
+      this._drawSunbeams(ctx, level, time, 0.55);
+
+      // 4. Diegetic carved wall glyphs (tutorial prompts integrated onto sandstone)
+      this._drawGlyphs(ctx, level, state, time);
+
+      // 5. Storytelling workshop props behind playable objects
+      this._drawProps(ctx, level, time, mode === 'complete' || state.kilnAwakened);
+
+      // 6. Checkpoints (clay lanterns)
+      this._drawCheckpoints(ctx, level, time);
+
+      // 7. Inspectable clay tablets & mirror relic highlights
+      this._drawTablets(ctx, level, nearbyTablet, time);
+
+      // 8. Playable platforms, drying racks, swaying timber beams, & glazed kiln dais
+      this._drawPlatforms(ctx, level, time);
+
+      // 9. Interactive clay pots
+      this._drawPots(ctx, level);
+
+      // 10. Collectible Sun-Glaze Shards
+      this._drawShards(ctx, level, time);
+
+      // 11. Player character (apprentice with dynamic physics scarf)
+      this._drawPlayer(ctx, player, time);
+
+      // 12. Particles (dust puffs, clay shards, golden glaze sparkles)
+      this._drawParticles(ctx, particles);
+
+      // 13. Front sunbeams & floating workshop dust motes
+      this._drawSunbeams(ctx, level, time, 0.45);
+      this._drawMotes(ctx, motes, time);
+
+      // 14. Foreground rafters & vignette edge masonry
+      this._drawForegroundRafters(ctx, level, camera, worldViewW);
+
+      ctx.restore(); // exit world transform
+
+      // 15. Subtle warm kiln glow & cinematic vignette framing
+      this._drawAtmosphereOverlay(ctx, player, level, time, state.kilnAwakened);
+
+      ctx.restore();
+    }
+
+    _drawBackdrop(ctx, camera, time) {
+      const w = this.viewW;
+      const h = this.viewH;
+
+      // Warm desert sky fading into cool shadowy workshop recess
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#4f6d82');
+      sky.addColorStop(0.28, '#9b8e78');
+      sky.addColorStop(0.58, '#d4a66a');
+      sky.addColorStop(0.84, '#593b2d');
+      sky.addColorStop(1, '#241714');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Soft sun disc glowing outside the ruined arches
+      const sunX = w * 0.62 - camera.x * 0.04;
+      const sunY = h * 0.24;
+      const sunGrad = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 240);
+      sunGrad.addColorStop(0, 'rgba(255, 244, 206, 0.85)');
+      sunGrad.addColorStop(0.25, 'rgba(247, 211, 134, 0.35)');
+      sunGrad.addColorStop(1, 'rgba(247, 211, 134, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Distant parallax terracotta mesa silhouettes
+      ctx.fillStyle = 'rgba(130, 88, 66, 0.52)';
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      const px1 = -camera.x * 0.08;
+      for (let x = -120; x <= w + 240; x += 120) {
+        const idx = Math.floor((x - px1) / 120);
+        const ridge = Math.sin(idx * 1.3) * 34 + Math.cos(idx * 0.55) * 26;
+        ctx.lineTo(x + (px1 % 120), h * 0.52 + ridge);
+      }
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Closer canyon ruins & aqueduct arches silhouette
+      ctx.fillStyle = 'rgba(72, 47, 38, 0.65)';
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      const px2 = -camera.x * 0.16;
+      for (let x = -140; x <= w + 280; x += 140) {
+        const idx = Math.floor((x - px2) / 140);
+        const step = Math.sin(idx * 0.9 + 1.2) * 24 + (idx % 3 === 0 ? -36 : 0);
+        ctx.lineTo(x + (px2 % 140), h * 0.62 + step);
+      }
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Warm ambient workshop dust wash
+      ctx.fillStyle = `rgba(242, 198, 128, ${0.045 + Math.sin(time * 0.4) * 0.01})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    _drawWorkshopArchitecture(ctx, level, camera, worldViewW, time) {
+      const startX = Math.max(-160, camera.x - 220);
+      const endX = Math.min(level.worldWidth + 220, camera.x + worldViewW + 220);
+
+      // Upper ceiling & broken roof band (lets sunlight pour through gaps)
+      ctx.fillStyle = '#241714';
+      ctx.fillRect(-180, -180, level.worldWidth + 420, 310);
+
+      // Slats/openings in ceiling aligned with sunbeams
+      for (const beam of level.sunbeams) {
+        ctx.fillStyle = 'rgba(248, 220, 152, 0.34)';
+        ctx.beginPath();
+        ctx.moveTo(beam.x - 24, 96);
+        ctx.lineTo(beam.x + beam.width * 0.56, 96);
+        ctx.lineTo(beam.x + beam.width * 0.62, 134);
+        ctx.lineTo(beam.x - 10, 134);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Main recessed workshop wall with tall open sunlit arched windows
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(startX, 120, endX - startX, 660);
+
+      // Cut out arched window bays between pillars so desert sky shines through
+      for (let i = 0; i < level.pillars.length - 1; i++) {
+        const px = level.pillars[i] + 56;
+        const pw = level.pillars[i + 1] - level.pillars[i] - 112;
+        if (pw < 120) continue;
+        // Closed wall in the deep Kiln Antechamber for dramatic contrast
+        if (level.pillars[i] >= 3380) continue;
+        const archW = Math.min(230, pw - 24);
+        const ax = px + (pw - archW) / 2;
+        const topY = 198;
+        const botY = 472;
+        const r = archW / 2;
+        ctx.moveTo(ax, botY);
+        ctx.lineTo(ax, topY + r);
+        ctx.arc(ax + r, topY + r, r, Math.PI, 0, false);
+        ctx.lineTo(ax + archW, botY);
+        ctx.closePath();
+      }
+
+      const wallGrad = ctx.createLinearGradient(0, 120, 0, 740);
+      wallGrad.addColorStop(0, '#3a2620');
+      wallGrad.addColorStop(0.45, '#59392b');
+      wallGrad.addColorStop(0.85, '#3b241c');
+      wallGrad.addColorStop(1, '#1d120f');
+      ctx.fillStyle = wallGrad;
+      ctx.fill('evenodd');
+
+      if (this.noisePattern) {
+        ctx.fillStyle = this.noisePattern;
+        ctx.fill('evenodd');
+      }
+      ctx.restore();
+
+      // Glazed cobalt-and-ochre decorative frieze band running along the workshop wall
+      const friezeY = 152;
+      ctx.fillStyle = '#2d1c17';
+      ctx.fillRect(startX, friezeY - 6, endX - startX, 26);
+      ctx.fillStyle = '#3f7285';
+      ctx.fillRect(startX, friezeY, endX - startX, 14);
+      // Repeating diamond ceramic tile motif
+      const firstTile = Math.floor(startX / 36) * 36;
+      for (let tx = firstTile; tx < endX; tx += 36) {
+        ctx.fillStyle = (tx / 36) % 2 === 0 ? '#e3b568' : '#c8653d';
+        ctx.beginPath();
+        ctx.moveTo(tx + 18, friezeY + 2);
+        ctx.lineTo(tx + 24, friezeY + 7);
+        ctx.lineTo(tx + 18, friezeY + 12);
+        ctx.lineTo(tx + 12, friezeY + 7);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Sandstone arched window frames & colonnade pillars
+      for (const px of level.pillars) {
+        if (px + 100 < startX || px - 100 > endX) continue;
+        const pGrad = ctx.createLinearGradient(px - 26, 0, px + 26, 0);
+        pGrad.addColorStop(0, '#2a1a15');
+        pGrad.addColorStop(0.32, '#7d543c');
+        pGrad.addColorStop(0.62, '#a3714e');
+        pGrad.addColorStop(1, '#311e18');
+        ctx.fillStyle = pGrad;
+        ctx.fillRect(px - 24, 128, 48, 560);
+
+        // Capital & base blocks
+        ctx.fillStyle = '#996a4a';
+        ctx.fillRect(px - 32, 128, 64, 16);
+        ctx.fillStyle = '#d9ae6d';
+        ctx.fillRect(px - 30, 144, 60, 5);
+        ctx.fillStyle = '#3f7285';
+        ctx.fillRect(px - 26, 152, 52, 6);
+
+        // Subtle warm highlight rim facing the sun
+        ctx.fillStyle = 'rgba(247, 217, 150, 0.16)';
+        ctx.fillRect(px + 16, 148, 6, 520);
+      }
+
+      // Overhead aged cedar ceiling beams
+      ctx.fillStyle = '#2d1c15';
+      ctx.fillRect(startX, 118, endX - startX, 18);
+      ctx.fillStyle = '#472d21';
+      ctx.fillRect(startX, 118, endX - startX, 5);
+
+      // Gentle warm rim glow from the dormant Ancient Kiln chamber ahead
+      const kilnGlowX = 3746;
+      const pulse = 0.92 + Math.sin(time * 1.4) * 0.08;
+      const kg = ctx.createRadialGradient(kilnGlowX, 420, 20, kilnGlowX, 420, 380);
+      kg.addColorStop(0, `rgba(255, 168, 82, ${0.22 * pulse})`);
+      kg.addColorStop(0.5, `rgba(210, 96, 46, ${0.1 * pulse})`);
+      kg.addColorStop(1, 'rgba(210, 96, 46, 0)');
+      ctx.fillStyle = kg;
+      ctx.fillRect(kilnGlowX - 400, 120, 800, 620);
+    }
+
+    _drawSunbeams(ctx, level, time, weight) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      for (const b of level.sunbeams) {
+        const shimmer = 0.88 + Math.sin(time * 0.6 + b.x * 0.01) * 0.12;
+        const a = b.alpha * weight * shimmer;
+        const grad = ctx.createLinearGradient(b.x, 120, b.x + b.skew, 660);
+        if (b.warm) {
+          grad.addColorStop(0, `rgba(255, 224, 142, ${a * 1.25})`);
+          grad.addColorStop(0.65, `rgba(244, 166, 86, ${a * 0.55})`);
+          grad.addColorStop(1, 'rgba(244, 166, 86, 0)');
+        } else {
+          grad.addColorStop(0, `rgba(255, 232, 168, ${a})`);
+          grad.addColorStop(0.6, `rgba(242, 198, 122, ${a * 0.42})`);
+          grad.addColorStop(1, 'rgba(242, 198, 122, 0)');
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(b.x - 16, 118);
+        ctx.lineTo(b.x + b.width * 0.62, 118);
+        ctx.lineTo(b.x + b.width + b.skew, 690);
+        ctx.lineTo(b.x + b.skew - 36, 690);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    _drawGlyphs(ctx, level, state, time) {
+      ctx.save();
+      for (const g of level.glyphs) {
+        // Gently soften movement/jump tutorial glyphs once the player has clearly mastered them
+        let alpha = 0.82;
+        if (g.id === 'g-move' && state.movedDistance > 260) {
+          alpha = Math.max(0.26, 0.82 - (state.movedDistance - 260) / 500);
+        } else if (g.id === 'g-jump' && state.jumps >= 2) {
+          alpha = Math.max(0.28, 0.82 - (state.jumps - 2) * 0.14);
+        }
+        const float = Math.sin(time * 1.6 + g.x * 0.02) * 2;
+        ctx.globalAlpha = alpha;
+        ctx.textAlign = 'center';
+
+        // Subtle chalk/ochre etched panel halo
+        if (g.label) {
+          ctx.fillStyle = 'rgba(248, 224, 168, 0.92)';
+          ctx.font = '600 11px system-ui, -apple-system, sans-serif';
+          ctx.fillText(g.label, g.x, g.y - 16 + float);
+        }
+
+        if (g.keys && g.keys.length > 0) {
+          const totalW = g.keys.length * 64 - 8;
+          let kx = g.x - totalW / 2;
+          for (const k of g.keys) {
+            ctx.fillStyle = 'rgba(28, 18, 14, 0.62)';
+            ctx.strokeStyle = 'rgba(247, 217, 150, 0.72)';
+            ctx.lineWidth = 1.4;
+            this._roundRect(ctx, kx, g.y - 4 + float, 56, 24, 5);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8df9c';
+            ctx.font = '700 10px system-ui, -apple-system, sans-serif';
+            ctx.fillText(k, kx + 28, g.y + 12 + float);
+            kx += 64;
+          }
+        }
+
+        // Small hand-carved chalk arc/arrow hint
+        if (g.kind === 'jump') {
+          ctx.strokeStyle = 'rgba(247, 217, 150, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(g.x + 12, g.y + 42);
+          ctx.quadraticCurveTo(g.x + 76, g.y - 26, g.x + 132, g.y + 38);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else if (g.kind === 'rack') {
+          ctx.strokeStyle = 'rgba(247, 217, 150, 0.62)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(g.x, g.y + 52);
+          ctx.lineTo(g.x, g.y + 26);
+          ctx.moveTo(g.x - 6, g.y + 34);
+          ctx.lineTo(g.x, g.y + 26);
+          ctx.lineTo(g.x + 6, g.y + 34);
+          ctx.stroke();
+        } else if (g.kind === 'arrow-left') {
+          ctx.strokeStyle = 'rgba(247, 217, 150, 0.7)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(g.x + 20, g.y + float);
+          ctx.lineTo(g.x - 16, g.y + float);
+          ctx.moveTo(g.x - 8, g.y - 7 + float);
+          ctx.lineTo(g.x - 16, g.y + float);
+          ctx.lineTo(g.x - 8, g.y + 7 + float);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    _drawProps(ctx, level, time, kilnAwakened) {
+      for (const p of level.props) {
+        if (p.kind === 'arch-door') {
+          this._drawEntryArch(ctx, p.x, p.y, p.w, p.h);
+        } else if (p.kind === 'shelf') {
+          this._drawShelf(ctx, p.x, p.y, p.w, p.h);
+        } else if (p.kind === 'wheel') {
+          this._drawPottersWheel(ctx, p.x, p.y);
+        } else if (p.kind === 'banner') {
+          this._drawBanner(ctx, p.x, p.y, p.len, p.color, time);
+        } else if (p.kind === 'rope-basket') {
+          this._drawRopeBasket(ctx, p.x, p.y, p.len, time);
+        } else if (p.kind === 'amphora-cluster') {
+          this._drawAmphoraCluster(ctx, p.x, p.y);
+        } else if (p.kind === 'mosaic-panel') {
+          this._drawMosaicPanel(ctx, p.x, p.y, p.w, p.h);
+        } else if (p.kind === 'mirror-relic') {
+          this._drawMirrorRelic(ctx, p.x, p.y, time);
+        } else if (p.kind === 'cistern-pipe') {
+          this._drawCisternPipe(ctx, p.x, p.y);
+        } else if (p.kind === 'kiln-gate') {
+          this._drawKilnGate(ctx, p.x, p.y, time, kilnAwakened);
+        }
+      }
+    }
+
+    _drawEntryArch(ctx, x, y, w, h) {
+      ctx.save();
+      const top = y - h;
+      const r = w / 2;
+      // Glowing sunlit exterior threshold
+      const g = ctx.createLinearGradient(x, top, x + w, y);
+      g.addColorStop(0, '#fae2a6');
+      g.addColorStop(0.55, '#dfa461');
+      g.addColorStop(1, '#9d623b');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, top + r);
+      ctx.arc(x + r, top + r, r, Math.PI, 0, false);
+      ctx.lineTo(x + w, y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Thick stone voussoir surround
+      ctx.strokeStyle = '#6c4734';
+      ctx.lineWidth = 14;
+      ctx.stroke();
+      ctx.strokeStyle = '#c49762';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    _drawShelf(ctx, x, y, w, h) {
+      const top = y - h;
+      ctx.fillStyle = '#3d251b';
+      ctx.fillRect(x, top, 10, h);
+      ctx.fillRect(x + w - 10, top, 10, h);
+      ctx.fillStyle = '#533325';
+      const rows = 3;
+      for (let i = 0; i < rows; i++) {
+        const sy = top + 20 + i * ((h - 32) / rows);
+        ctx.fillRect(x - 4, sy, w + 8, 8);
+        // Silhouetted resting clay jars on each shelf
+        for (let j = 0; j < 4; j++) {
+          const jx = x + 16 + j * ((w - 36) / 3.2);
+          const jh = 18 + ((i * 7 + j * 5) % 14);
+          ctx.fillStyle = (i + j) % 3 === 0 ? '#9c4e32' : (i + j) % 2 === 0 ? '#4e7787' : '#b77f51';
+          ctx.beginPath();
+          ctx.ellipse(jx + 7, sy - jh * 0.42, 7.5, jh * 0.45, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(jx + 3, sy - jh, 8, 6);
+        }
+        ctx.fillStyle = '#533325';
+      }
+    }
+
+    _drawPottersWheel(ctx, x, y) {
+      ctx.save();
+      // Heavy wooden frame
+      ctx.fillStyle = '#4c2f22';
+      ctx.fillRect(x - 32, y - 34, 8, 34);
+      ctx.fillRect(x + 24, y - 34, 8, 34);
+      ctx.fillRect(x - 38, y - 36, 76, 8);
+      // Lower flywheel stone disc
+      ctx.fillStyle = '#756151';
+      ctx.fillRect(x - 28, y - 14, 56, 7);
+      // Central spindle
+      ctx.fillStyle = '#2d1c15';
+      ctx.fillRect(x - 3, y - 48, 6, 42);
+      // Upper throwing wheel
+      ctx.fillStyle = '#a3896e';
+      ctx.fillRect(x - 24, y - 48, 48, 6);
+      // Unfinished slumped wet clay vessel on the wheel
+      ctx.fillStyle = '#b96743';
+      ctx.beginPath();
+      ctx.moveTo(x - 10, y - 48);
+      ctx.quadraticCurveTo(x - 14, y - 62, x - 6, y - 68);
+      ctx.lineTo(x + 7, y - 66);
+      ctx.quadraticCurveTo(x + 14, y - 58, x + 10, y - 48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    _drawBanner(ctx, x, y, len, color, time) {
+      const sway = Math.sin(time * 1.1 + x * 0.015) * 9;
+      ctx.save();
+      // Mounting crossbar
+      ctx.fillStyle = '#5c3c29';
+      ctx.fillRect(x - 24, y, 48, 6);
+      // Hanging linen banner with split swallowtail
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x - 18, y + 6);
+      ctx.lineTo(x + 18, y + 6);
+      ctx.quadraticCurveTo(x + 18 + sway * 0.5, y + len * 0.55, x + 18 + sway, y + len);
+      ctx.lineTo(x + sway * 0.9, y + len - 24);
+      ctx.lineTo(x - 18 + sway, y + len);
+      ctx.quadraticCurveTo(x - 18 + sway * 0.5, y + len * 0.55, x - 18, y + 6);
+      ctx.closePath();
+      ctx.fill();
+      // Sun emblem painted on banner
+      ctx.strokeStyle = 'rgba(247, 217, 150, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x + sway * 0.35, y + 66, 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    _drawRopeBasket(ctx, x, y, len, time) {
+      const swing = Math.sin(time * 0.9 + x * 0.02) * 0.055;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(swing);
+      ctx.strokeStyle = '#8b6a48';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, len - 28);
+      ctx.lineTo(-18, len - 8);
+      ctx.moveTo(0, len - 28);
+      ctx.lineTo(18, len - 8);
+      ctx.stroke();
+      // Woven basket
+      ctx.fillStyle = '#7b5233';
+      ctx.beginPath();
+      ctx.moveTo(-22, len - 8);
+      ctx.lineTo(22, len - 8);
+      ctx.lineTo(16, len + 12);
+      ctx.lineTo(-16, len + 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#c49663';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-20, len);
+      ctx.lineTo(20, len);
+      ctx.stroke();
+      // Small amphora nestled inside basket
+      ctx.fillStyle = '#c3643e';
+      ctx.beginPath();
+      ctx.ellipse(0, len - 14, 9, 12, 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    _drawAmphoraCluster(ctx, x, y) {
+      ctx.save();
+      // Tall terracotta amphora
+      ctx.fillStyle = '#a85334';
+      ctx.beginPath();
+      ctx.ellipse(x, y - 24, 14, 24, -0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(x - 6, y - 56, 12, 12);
+      ctx.fillStyle = '#d38a57';
+      ctx.fillRect(x - 8, y - 58, 16, 4);
+      // Glazed cobalt band
+      ctx.fillStyle = '#477c8f';
+      ctx.fillRect(x - 13, y - 29, 26, 6);
+
+      // Leaning smaller urn beside it
+      ctx.save();
+      ctx.translate(x + 24, y - 14);
+      ctx.rotate(0.28);
+      ctx.fillStyle = '#8b462c';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 11, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(-5, -20, 10, 7);
+      ctx.restore();
+      ctx.restore();
+    }
+
+    _drawMosaicPanel(ctx, x, y, w, h) {
+      ctx.save();
+      ctx.fillStyle = '#2d1e19';
+      ctx.fillRect(x - 5, y - 5, w + 10, h + 10);
+      ctx.fillStyle = '#3b6a7d';
+      ctx.fillRect(x, y, w, h);
+      // Stylized heliostat sun radiating over kiln arch
+      const cx = x + w / 2;
+      const cy = y + h * 0.44;
+      ctx.strokeStyle = '#f1ca79';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * 16, cy + Math.sin(ang) * 16);
+        ctx.lineTo(cx + Math.cos(ang) * 32, cy + Math.sin(ang) * 32);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#e7b15f';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 12, 0, Math.PI * 2);
+      ctx.fill();
+      // Kiln arch silhouette at bottom of mosaic
+      ctx.fillStyle = '#b95835';
+      ctx.beginPath();
+      ctx.arc(cx, y + h, 26, Math.PI, 0, false);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    _drawMirrorRelic(ctx, x, y, time) {
+      ctx.save();
+      ctx.translate(x, y - 24);
+      ctx.rotate(-0.18);
+      // Bronze tripod mount
+      ctx.strokeStyle = '#6c5132';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-14, 26);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(14, 26);
+      ctx.stroke();
+      // Tarnished bronze mirror rim
+      ctx.fillStyle = '#9e7743';
+      ctx.beginPath();
+      ctx.ellipse(0, -14, 22, 24, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Reflective polished core with animated glint
+      const glint = 0.55 + Math.sin(time * 2.4) * 0.25;
+      ctx.fillStyle = `rgba(176, 224, 238, ${glint})`;
+      ctx.beginPath();
+      ctx.ellipse(0, -14, 15, 17, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Specular sun streak
+      ctx.strokeStyle = `rgba(255, 247, 210, ${0.4 + Math.sin(time * 3.1) * 0.3})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-7, -23);
+      ctx.lineTo(6, -6);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    _drawCisternPipe(ctx, x, y) {
+      ctx.save();
+      ctx.fillStyle = '#6c4936';
+      ctx.fillRect(x - 16, y - 16, 44, 16);
+      ctx.fillStyle = '#3f6d7d';
+      ctx.fillRect(x - 14, y - 12, 40, 6);
+      ctx.restore();
+    }
+
+    _drawKilnGate(ctx, x, y, time, awakened) {
+      ctx.save();
+      const archW = 148;
+      const archH = 178;
+      const top = y - archH;
+      const r = archW / 2;
+
+      // Monumental terraced brick kiln dome rising behind the archway
+      const domeGrad = ctx.createRadialGradient(x, y - 120, 18, x, y - 120, 210);
+      domeGrad.addColorStop(0, awakened ? '#c96f3f' : '#854c33');
+      domeGrad.addColorStop(0.6, '#4d2b1f');
+      domeGrad.addColorStop(1, '#261612');
+      ctx.fillStyle = domeGrad;
+      ctx.beginPath();
+      ctx.moveTo(x - 154, y);
+      ctx.lineTo(x - 142, y - 170);
+      ctx.quadraticCurveTo(x, y - 340, x + 142, y - 170);
+      ctx.lineTo(x + 154, y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glazed cobalt-and-gold arch ring decoration
+      ctx.strokeStyle = '#3e7487';
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.moveTo(x - r - 20, y);
+      ctx.lineTo(x - r - 20, top + r);
+      ctx.arc(x, top + r, r + 20, Math.PI, 0, false);
+      ctx.lineTo(x + r + 20, y);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#e5b86c';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 10]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Empty bronze heliostat mounting brackets above the kiln arch (foreshadowing Phase 2+)
+      const bracketPositions = [
+        { bx: x - 110, by: y - 216 },
+        { bx: x, by: y - 252 },
+        { bx: x + 110, by: y - 216 },
+      ];
+      for (const b of bracketPositions) {
+        ctx.fillStyle = '#8b683b';
+        ctx.beginPath();
+        ctx.arc(b.bx, b.by, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#251713';
+        ctx.beginPath();
+        ctx.arc(b.bx, b.by, 8, 0, Math.PI * 2);
+        ctx.fill();
+        if (awakened) {
+          ctx.fillStyle = `rgba(255, 228, 152, ${0.5 + Math.sin(time * 3) * 0.25})`;
+          ctx.beginPath();
+          ctx.arc(b.bx, b.by, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Inner Kiln Chamber Portal Glow
+      const glowPulse = awakened ? 0.95 + Math.sin(time * 2.5) * 0.05 : 0.72 + Math.sin(time * 1.5) * 0.1;
+      const portalGrad = ctx.createRadialGradient(x, y - 64, 8, x, y - 64, 128);
+      if (awakened) {
+        portalGrad.addColorStop(0, `rgba(255, 244, 198, ${glowPulse})`);
+        portalGrad.addColorStop(0.45, `rgba(244, 152, 66, ${glowPulse * 0.8})`);
+        portalGrad.addColorStop(1, 'rgba(130, 48, 22, 0.2)');
+      } else {
+        portalGrad.addColorStop(0, `rgba(247, 200, 122, ${glowPulse * 0.8})`);
+        portalGrad.addColorStop(0.48, `rgba(176, 86, 42, ${glowPulse * 0.45})`);
+        portalGrad.addColorStop(1, 'rgba(32, 18, 14, 0.9)');
+      }
+      ctx.fillStyle = portalGrad;
+      ctx.beginPath();
+      ctx.moveTo(x - r, y);
+      ctx.lineTo(x - r, top + r);
+      ctx.arc(x, top + r, r, Math.PI, 0, false);
+      ctx.lineTo(x + r, y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Masonry arch rim
+      ctx.strokeStyle = '#9c6844';
+      ctx.lineWidth = 10;
+      ctx.stroke();
+
+      // Rising kiln beckoning embers
+      for (let i = 0; i < 6; i++) {
+        const ey = y - 18 - ((time * 28 + i * 31) % 135);
+        const ex = x + Math.sin(time * 1.4 + i * 2.1) * 34;
+        const ea = (1 - (y - ey) / 155) * (awakened ? 0.9 : 0.45);
+        ctx.fillStyle = `rgba(255, 214, 128, ${ea})`;
+        ctx.beginPath();
+        ctx.arc(ex, ey, awakened ? 3 : 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    _drawCheckpoints(ctx, level, time) {
+      for (const cp of level.checkpoints) {
+        const x = cp.x;
+        const y = cp.y;
+        ctx.save();
+        // Terracotta lantern pedestal
+        ctx.fillStyle = '#5c3c2e';
+        ctx.fillRect(x - 10, y - 52, 20, 52);
+        ctx.fillStyle = '#8b5b41';
+        ctx.fillRect(x - 14, y - 56, 28, 7);
+        ctx.fillRect(x - 13, y - 6, 26, 6);
+        // Brass lantern cage
+        ctx.fillStyle = cp.lit ? '#f8d278' : '#3d302a';
+        ctx.fillRect(x - 8, y - 74, 16, 18);
+        ctx.fillStyle = '#755233';
+        ctx.beginPath();
+        ctx.moveTo(x - 13, y - 74);
+        ctx.lineTo(x, y - 86);
+        ctx.lineTo(x + 13, y - 74);
+        ctx.closePath();
+        ctx.fill();
+
+        if (cp.glow > 0.02) {
+          const flicker = 0.9 + Math.sin(time * 7 + x) * 0.1;
+          const r = 68 * cp.glow * flicker;
+          const lg = ctx.createRadialGradient(x, y - 65, 4, x, y - 65, r);
+          lg.addColorStop(0, `rgba(255, 224, 134, ${0.55 * cp.glow})`);
+          lg.addColorStop(0.5, `rgba(232, 132, 56, ${0.2 * cp.glow})`);
+          lg.addColorStop(1, 'rgba(232, 132, 56, 0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.arc(x, y - 65, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    _drawTablets(ctx, level, nearbyTablet, time) {
+      for (const t of level.tablets) {
+        if (t.isMirror) {
+          // Subtle pulse indicator on mirror artifact when close
+          if (nearbyTablet && nearbyTablet.id === t.id) {
+            ctx.save();
+            ctx.strokeStyle = `rgba(255, 232, 158, ${0.55 + Math.sin(time * 5) * 0.3})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(t.x, t.y - 38, 30, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+          continue;
+        }
+        const x = t.x;
+        const y = t.y;
+        const active = nearbyTablet && nearbyTablet.id === t.id;
+        ctx.save();
+        // Low stone stand
+        ctx.fillStyle = '#5c3f30';
+        ctx.fillRect(x - 16, y - 22, 32, 22);
+        // Upright rounded clay tablet
+        ctx.fillStyle = active ? '#cf8b57' : '#a86b42';
+        this._roundRect(ctx, x - 14, y - 50, 28, 34, 6);
+        ctx.fill();
+        ctx.strokeStyle = active ? '#fae2a6' : '#53301f';
+        ctx.lineWidth = active ? 2 : 1.5;
+        ctx.stroke();
+        // Tiny carved horizontal lines
+        ctx.fillStyle = 'rgba(44, 24, 15, 0.55)';
+        ctx.fillRect(x - 8, y - 41, 16, 2);
+        ctx.fillRect(x - 8, y - 35, 13, 2);
+        ctx.fillRect(x - 8, y - 29, 15, 2);
+        // Soft beckoning shimmer above un-inspected tablet
+        if (!t.read) {
+          const glowY = y - 62 + Math.sin(time * 3 + x) * 3;
+          ctx.fillStyle = `rgba(247, 217, 150, ${0.55 + Math.sin(time * 4) * 0.3})`;
+          ctx.beginPath();
+          ctx.arc(x, glowY, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    _drawPlatforms(ctx, level, time) {
+      for (const p of level.platforms) {
+        if (p.type === 'wall') {
+          ctx.fillStyle = '#241714';
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+          continue;
+        }
+
+        // Draw supporting legs/pillars behind one-way wooden drying tables & masonry stones
+        if (p.legsTo) {
+          ctx.fillStyle = '#4a2c1f';
+          ctx.fillRect(p.x + 12, p.y + p.h - 2, 12, p.legsTo - (p.y + p.h) + 2);
+          ctx.fillRect(p.x + p.w - 24, p.y + p.h - 2, 12, p.legsTo - (p.y + p.h) + 2);
+          // Cross bracing
+          ctx.strokeStyle = '#3b2218';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(p.x + 18, p.y + p.h + 18);
+          ctx.lineTo(p.x + p.w - 18, p.y + p.h + 44);
+          ctx.stroke();
+        }
+        if (p.pillarsTo) {
+          ctx.fillStyle = '#53392c';
+          ctx.fillRect(p.x + 22, p.y + p.h - 2, p.w - 44, p.pillarsTo - (p.y + p.h) + 4);
+          if (this.stonePattern) {
+            ctx.save();
+            ctx.globalAlpha = 0.4;
+            ctx.fillStyle = this.stonePattern;
+            ctx.fillRect(p.x + 22, p.y + p.h - 2, p.w - 44, p.pillarsTo - (p.y + p.h) + 4);
+            ctx.restore();
+          }
+        }
+
+        if (p.type === 'sway') {
+          // Rope/chain suspension rising up to ceiling beams
+          const drawY = p.y;
+          const sway = Math.sin(time * 1.4 + p.x * 0.01) * 1.2;
+          ctx.strokeStyle = '#8b6a48';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(p.x + 16, p.chainTopY);
+          ctx.lineTo(p.x + 16 + sway, drawY + 2);
+          ctx.moveTo(p.x + p.w - 16, p.chainTopY);
+          ctx.lineTo(p.x + p.w - 16 + sway, drawY + 2);
+          ctx.stroke();
+          // Brass rings
+          ctx.fillStyle = '#c49752';
+          ctx.beginPath();
+          ctx.arc(p.x + 16, drawY + 3, 5, 0, Math.PI * 2);
+          ctx.arc(p.x + p.w - 16, drawY + 3, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (p.type === 'wood' || p.type === 'rack' || p.type === 'sway') {
+          // Aged cedar plank surface
+          const wGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+          wGrad.addColorStop(0, '#ab7447');
+          wGrad.addColorStop(0.5, '#7a4b2c');
+          wGrad.addColorStop(1, '#4c2c1b');
+          ctx.fillStyle = wGrad;
+          this._roundRect(ctx, p.x, p.y, p.w, p.h, 3);
+          ctx.fill();
+          // Sunlit upper lip
+          ctx.fillStyle = 'rgba(248, 224, 168, 0.45)';
+          ctx.fillRect(p.x + 2, p.y, p.w - 4, 3);
+          // Plank grain slats
+          ctx.fillStyle = 'rgba(32, 18, 12, 0.35)';
+          for (let sx = p.x + 28; sx < p.x + p.w - 12; sx += 34) {
+            ctx.fillRect(sx, p.y + 4, 2, p.h - 6);
+          }
+          // Subtle brackets under one-way rack
+          if (p.type === 'rack') {
+            ctx.fillStyle = '#3b241b';
+            ctx.fillRect(p.x + 10, p.y + p.h, 8, 8);
+            ctx.fillRect(p.x + p.w - 18, p.y + p.h, 8, 8);
+          }
+        } else if (p.type === 'clay') {
+          // Sun-baked terracotta plinth / clay trough
+          const cGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+          cGrad.addColorStop(0, '#c86f44');
+          cGrad.addColorStop(0.28, '#97492c');
+          cGrad.addColorStop(1, '#3d1f16');
+          ctx.fillStyle = cGrad;
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+          // Dusty sandy ochre cap edge
+          ctx.fillStyle = '#e0a96b';
+          ctx.fillRect(p.x, p.y, p.w, 6);
+          ctx.fillStyle = 'rgba(255, 232, 186, 0.24)';
+          ctx.fillRect(p.x, p.y, p.w, 2);
+          if (this.noisePattern) {
+            ctx.fillStyle = this.noisePattern;
+            ctx.fillRect(p.x, p.y, p.w, p.h);
+          }
+        } else if (p.type === 'glazed') {
+          // Ceremonial cobalt-and-terracotta glazed dais leading into the Ancient Kiln
+          ctx.fillStyle = '#533528';
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+          ctx.fillStyle = '#3e778c';
+          ctx.fillRect(p.x, p.y, p.w, 12);
+          ctx.fillStyle = '#f2cc7c';
+          ctx.fillRect(p.x, p.y, p.w, 4);
+          for (let tx = p.x + 12; tx < p.x + p.w - 12; tx += 28) {
+            ctx.fillStyle = '#c9623b';
+            ctx.fillRect(tx, p.y + 5, 14, 6);
+          }
+        } else {
+          // Solid sandstone flagstone masonry
+          const mGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+          mGrad.addColorStop(0, '#8d6447');
+          mGrad.addColorStop(0.18, '#5f4030');
+          mGrad.addColorStop(1, '#261714');
+          ctx.fillStyle = mGrad;
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+          if (this.stonePattern) {
+            ctx.save();
+            ctx.globalAlpha = 0.55;
+            ctx.fillStyle = this.stonePattern;
+            ctx.fillRect(p.x, p.y + 10, p.w, p.h - 10);
+            ctx.restore();
+          }
+          // Sun-dusted flagstone top lip
+          ctx.fillStyle = '#c99b68';
+          ctx.fillRect(p.x, p.y, p.w, 7);
+          ctx.fillStyle = 'rgba(255, 236, 194, 0.32)';
+          ctx.fillRect(p.x, p.y, p.w, 2);
+          // Flagstone seam notches along top
+          ctx.fillStyle = 'rgba(38, 22, 16, 0.45)';
+          for (let sx = p.x + 42; sx < p.x + p.w - 12; sx += 56) {
+            ctx.fillRect(sx, p.y, 2, 10);
+          }
+        }
+      }
+    }
+
+    _drawPots(ctx, level) {
+      for (const pot of level.pots) {
+        if (pot.broken) continue;
+        ctx.save();
+        ctx.translate(pot.x, pot.y - pot.h / 2);
+        ctx.rotate(pot.rot);
+        const bodyColor = pot.kind === 'bowl' ? '#518191' : pot.kind === 'vase' ? '#c56b43' : '#ad5635';
+        ctx.fillStyle = bodyColor;
+        ctx.beginPath();
+        ctx.ellipse(0, 3, pot.w * 0.48, pot.h * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Neck & lip
+        ctx.fillRect(-pot.w * 0.24, -pot.h * 0.5, pot.w * 0.48, pot.h * 0.22);
+        ctx.fillStyle = '#e2b073';
+        ctx.fillRect(-pot.w * 0.3, -pot.h * 0.52, pot.w * 0.6, 4);
+        // Glazed highlight streak
+        ctx.fillStyle = 'rgba(255, 236, 196, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(-pot.w * 0.16, 2, 3, pot.h * 0.22, -0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    _drawShards(ctx, level, time) {
+      for (const s of level.shards) {
+        if (s.collected) continue;
+        const bob = Math.sin(time * 3.1 + s.bob) * 5;
+        const x = s.x;
+        const y = s.y + bob;
+        const pulse = 0.85 + Math.sin(time * 4.5 + s.bob) * 0.15;
+
+        ctx.save();
+        // Radial warm-blue glaze halo
+        const r = s.isRelic ? 42 : 28;
+        const hg = ctx.createRadialGradient(x, y, 2, x, y, r * pulse);
+        if (s.isRelic) {
+          hg.addColorStop(0, 'rgba(255, 236, 152, 0.82)');
+          hg.addColorStop(0.5, 'rgba(235, 160, 72, 0.35)');
+          hg.addColorStop(1, 'rgba(235, 160, 72, 0)');
+        } else {
+          hg.addColorStop(0, 'rgba(164, 228, 244, 0.72)');
+          hg.addColorStop(0.5, 'rgba(79, 139, 160, 0.28)');
+          hg.addColorStop(1, 'rgba(79, 139, 160, 0)');
+        }
+        ctx.fillStyle = hg;
+        ctx.beginPath();
+        ctx.arc(x, y, r * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Faceted diamond shard silhouette
+        ctx.translate(x, y);
+        ctx.rotate(Math.sin(time * 2 + s.bob) * 0.1);
+        const sz = s.isRelic ? 1.25 : 1.0;
+        ctx.scale(sz, sz);
+
+        ctx.fillStyle = s.isRelic ? '#f4c55b' : '#4fa1ba';
+        ctx.strokeStyle = '#fff2c9';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.lineTo(10, -2);
+        ctx.lineTo(0, 14);
+        ctx.lineTo(-10, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Bright inner facet
+        ctx.fillStyle = s.isRelic ? '#fff5cf' : '#c2f0fb';
+        ctx.beginPath();
+        ctx.moveTo(0, -9);
+        ctx.lineTo(5, -2);
+        ctx.lineTo(0, 6);
+        ctx.lineTo(-5, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    _drawPlayer(ctx, player, time) {
+      const cx = player.x + player.w / 2;
+      const bottom = player.y + player.h;
+
+      // Ground contact shadow directly beneath feet
+      if (player.onGround) {
+        ctx.fillStyle = 'rgba(18, 10, 8, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(cx, bottom + 1, 16 * player.scaleX, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Dynamic trailing cerulean glaze scarf (world coordinates)
+      if (player.scarf && player.scarf.length > 1) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        // Outer deep glaze tone
+        ctx.strokeStyle = '#2d687b';
+        ctx.lineWidth = 7.5;
+        ctx.beginPath();
+        ctx.moveTo(player.scarf[0].x, player.scarf[0].y);
+        for (let i = 1; i < player.scarf.length; i++) {
+          ctx.lineTo(player.scarf[i].x, player.scarf[i].y);
+        }
+        ctx.stroke();
+        // Brighter inner glaze thread
+        ctx.strokeStyle = '#73c6d9';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.translate(cx, bottom);
+      ctx.scale(player.facing * player.scaleX, player.scaleY);
+
+      const speedRatio = Math.min(1, Math.abs(player.vx) / 260);
+      const runCycle = Math.sin(player.animTime * 11) * speedRatio;
+      const idleBreath = Math.sin(time * 2.6) * (1 - speedRatio) * 1.2;
+
+      // Boots / Legs
+      ctx.strokeStyle = '#2d1c17';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      const leftLeg = player.onGround ? runCycle * 8 : -5;
+      const rightLeg = player.onGround ? -runCycle * 8 : 6;
+      ctx.beginPath();
+      ctx.moveTo(-4, -14);
+      ctx.lineTo(-4 + leftLeg, -2);
+      ctx.moveTo(4, -14);
+      ctx.lineTo(4 + rightLeg, -2);
+      ctx.stroke();
+
+      // Layered terracotta apprentice cloak
+      ctx.fillStyle = '#c96238';
+      ctx.beginPath();
+      ctx.moveTo(-12, -11 + idleBreath);
+      ctx.lineTo(-9, -32 + idleBreath);
+      ctx.lineTo(9, -32 + idleBreath);
+      ctx.lineTo(13, -11 + idleBreath);
+      ctx.quadraticCurveTo(0, -8 + idleBreath, -12, -11 + idleBreath);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sun-gold cloak trim & sash
+      ctx.fillStyle = '#f2cb79';
+      ctx.fillRect(-10, -14 + idleBreath, 20, 3);
+      ctx.fillStyle = '#e7a955';
+      ctx.beginPath();
+      ctx.arc(3, -24 + idleBreath, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glaze blue shoulder wrap
+      ctx.fillStyle = '#3f7c91';
+      ctx.beginPath();
+      ctx.ellipse(0, -31 + idleBreath, 10, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Head & warm skin
+      ctx.fillStyle = '#dfb086';
+      ctx.beginPath();
+      ctx.arc(1, -40 + idleBreath, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Apprentice traveler hood
+      ctx.fillStyle = '#9c4327';
+      ctx.beginPath();
+      ctx.arc(-1, -41 + idleBreath, 8.6, Math.PI * 0.85, Math.PI * 2.15, false);
+      ctx.lineTo(-10, -34 + idleBreath);
+      ctx.closePath();
+      ctx.fill();
+
+      // Determined expressive eye
+      ctx.fillStyle = '#261714';
+      ctx.beginPath();
+      ctx.arc(5, -40 + idleBreath, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    _drawParticles(ctx, particles) {
+      for (const p of particles) {
+        const lifeRatio = Math.max(0, p.life / p.maxLife);
+        ctx.save();
+        ctx.globalAlpha = lifeRatio * p.alpha;
+        ctx.fillStyle = p.color;
+        if (p.shape === 'diamond') {
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot || 0);
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * (0.4 + lifeRatio * 0.6), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    _drawMotes(ctx, motes, time) {
+      ctx.save();
+      for (const m of motes) {
+        const a = m.alpha * (0.55 + Math.sin(time * 1.4 + m.phase) * 0.45);
+        ctx.fillStyle = `rgba(255, 232, 174, ${a})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    _drawForegroundRafters(ctx, level, camera, worldViewW) {
+      // Subtle dark silhouette beam ends at very top edge for parallax depth
+      ctx.save();
+      ctx.fillStyle = 'rgba(20, 12, 10, 0.72)';
+      const first = Math.floor(camera.x / 520) * 520;
+      for (let x = first; x < camera.x + worldViewW + 520; x += 520) {
+        ctx.fillRect(x, 60, 22, 66);
+      }
+      ctx.restore();
+    }
+
+    _drawAtmosphereOverlay(ctx, player, level, time, kilnAwakened) {
+      const w = this.viewW;
+      const h = this.viewH;
+      const progress = Math.max(0, Math.min(1, player.x / level.worldWidth));
+
+      // Gentle amber warmth deepens as the apprentice nears the Ancient Kiln
+      if (progress > 0.62 || kilnAwakened) {
+        const warmth = kilnAwakened
+          ? 0.14 + Math.sin(time * 2) * 0.02
+          : (progress - 0.62) * 0.28;
+        const g = ctx.createRadialGradient(w * 0.85, h * 0.55, 40, w * 0.85, h * 0.55, w * 0.7);
+        g.addColorStop(0, `rgba(245, 164, 72, ${warmth})`);
+        g.addColorStop(1, 'rgba(245, 164, 72, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Soft cinematic vignette
+      const vig = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.34, w / 2, h / 2, Math.max(w, h) * 0.74);
+      vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      vig.addColorStop(1, 'rgba(14, 8, 6, 0.48)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    _roundRect(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+  }
+
+  window.CH.WorkshopRenderer = WorkshopRenderer;
+})();
