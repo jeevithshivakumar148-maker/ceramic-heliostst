@@ -1062,7 +1062,19 @@
         let chargingCollector = false;
 
         for (const r of receptors) {
-          if (r.active) continue;
+          if (r.active) {
+            if (r.sustained) {
+              if (r.litThisFrame) {
+                r.charge = 1;
+              } else {
+                r.charge = Math.max(0, r.charge - dt * (r.decayRate || 0.28));
+                if (r.charge < 0.95) {
+                  r.active = false;
+                }
+              }
+            }
+            continue;
+          }
           if (r.litThisFrame) {
             r.charge = Math.min(1, r.charge + dt / r.chargeTime);
             anyCharging = true;
@@ -1073,6 +1085,25 @@
             }
           } else {
             r.charge = Math.max(0, r.charge - dt * (r.kind === 'collector' ? 0.35 : 0.65));
+          }
+        }
+
+        // Continuously keep sustained Mirror Gate doors synced to live dual-collector illumination!
+        if (this.level.doors) {
+          for (const door of this.level.doors) {
+            if (!door.requireSustained || !Array.isArray(door.requiresAllIds)) continue;
+            const allLit = door.requiresAllIds.every((id) => {
+              const target = receptors.find((x) => x.id === id);
+              return Boolean(target && target.active);
+            });
+            if (allLit && !door.open) {
+              door.open = true;
+              this.kilnAwakened = true;
+              this.audio.playDoorOpen();
+            } else if (!allLit && door.open) {
+              door.open = false;
+              this.kilnAwakened = false;
+            }
           }
         }
 
