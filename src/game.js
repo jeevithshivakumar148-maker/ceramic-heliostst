@@ -75,6 +75,7 @@
       this.movedDistance = 0;
       this.mirrorTurns = 0;
       this.polarityConnectionsMade = 0;
+      this.bridgesBuilt = 0;
       this.kilnAwakened = false;
       this.nearbyTablet = null;
       this.nearbyMirror = null;
@@ -105,7 +106,9 @@
 
     loadPhase(phaseNum, nextMode = 'playing') {
       this.phase = phaseNum;
-      if (phaseNum === 4) {
+      if (phaseNum === 5) {
+        this.level = window.CH.createLevel1Phase5();
+      } else if (phaseNum === 4) {
         this.level = window.CH.createLevel1Phase4();
       } else if (phaseNum === 3) {
         this.level = window.CH.createLevel1Phase3();
@@ -122,6 +125,7 @@
       this.movedDistance = 0;
       this.mirrorTurns = 0;
       this.polarityConnectionsMade = 0;
+      this.bridgesBuilt = 0;
       this.kilnAwakened = false;
       this.nearbyTablet = null;
       this.nearbyMirror = null;
@@ -219,7 +223,7 @@
 
     switchPhase(targetPhase) {
       this.audio.unlock();
-      const target = targetPhase || (this.phase < 4 ? this.phase + 1 : 1);
+      const target = targetPhase || (this.phase < 5 ? this.phase + 1 : 1);
       this.loadPhase(target, 'playing');
       this.audio.playCheckpoint();
     }
@@ -451,8 +455,19 @@
       // Place slightly ahead of player, clamped neatly within track bounds & resting cleanly on platform!
       let targetX = p.x + p.w / 2 + p.facing * (b.w * 0.65 + 14) - b.w / 2;
       targetX = this._clamp(targetX, b.minX, b.maxX);
+      // Drop onto exact floor/platform surface below player (supports elevated secret shelves!)
       const footY = p.y + p.h;
       let targetY = footY - b.h;
+      const dropCenterX = targetX + b.w / 2;
+      let bestFloorY = null;
+      for (const plat of this.level.platforms) {
+        if (plat.type === 'wall') continue;
+        if (plat.type === 'sunbridge' && !plat.active) continue;
+        if (dropCenterX >= plat.x && dropCenterX <= plat.x + plat.w && plat.y >= footY - 12) {
+          if (bestFloorY === null || plat.y < bestFloorY) bestFloorY = plat.y;
+        }
+      }
+      if (bestFloorY !== null) targetY = bestFloorY - b.h;
       // Avoid overlapping another block horizontally on drop — nudge gently aside if overlapping
       for (const other of this.level.polarityBlocks || []) {
         if (other === b) continue;
@@ -694,6 +709,13 @@
           allY.push({ x: b.x, y: b.y, w: b.w, h: b.h, surface: 'clay' });
         }
       }
+      if (this.level.polarityBridges) {
+        for (const br of this.level.polarityBridges) {
+          if (br.active && br.progress > 0.35) {
+            allY.push({ x: br.x, y: br.y, w: br.w * br.progress, h: br.h, oneWay: true, surface: 'stone' });
+          }
+        }
+      }
 
       for (const plat of allY) {
         if (plat.type === 'sunbridge' && !plat.active) continue;
@@ -755,12 +777,17 @@
       p.scaleX += (1 - p.scaleX) * Math.min(1, dt * 14);
       p.scaleY += (1 - p.scaleY) * Math.min(1, dt * 14);
 
-      // Safety fallback respawn if ever outside bounds
+      // Safety fallback respawn if ever outside bounds (never lose placed blocks!)
       if (p.y > this.level.killY) {
         p.x = this.respawnPoint.x;
         p.y = this.respawnPoint.y;
         p.vx = 0;
         p.vy = 0;
+        if (this.carriedBlock && typeof this.carriedBlock.homeX === 'number') {
+          this.carriedBlock.x = this.carriedBlock.homeX;
+          this.carriedBlock.y = this.carriedBlock.homeY;
+          this.carriedBlock = null;
+        }
         this.audio.playSoftReset();
       }
 
@@ -1167,6 +1194,11 @@
         this.repelSoundTimer = Math.max(0, this.repelSoundTimer - dt);
       }
 
+      // Snap-to-socket check for Phase 5 Polarity Bridges!
+      if (this.level.bridgeSockets) {
+        this._updateBridgeSockets(dt);
+      }
+
       // Verify required & secret polarity circuits using BFS graph traversal!
       for (const circuit of circuits) {
         if (circuit.active) continue;
@@ -1188,6 +1220,62 @@
         }
         if (found) {
           this._activateCircuit(circuit);
+        }
+      }
+    }
+
+    _updateBridgeSockets(dt) {
+      const sockets = this.level.bridgeSockets || [];
+      const blocks = this.level.polarityBlocks || [];
+      const bridges = this.level.polarityBridges || [];
+
+      for (const sock of sockets) {
+        sock.repelActive = false;
+        if (sock.lockedBlockId) continue;
+
+        for (const b of blocks) {
+          if (b.fixed || this.carriedBlock === b) continue;
+          const dist = Math.hypot((b.x + b.w / 2) - (sock.x + sock.w / 2), (b.y + b.h / 2) - (sock.y + sock.h / 2));
+          if (dist < 42) {
+            if (b.polarity === sock.expectedPolarity) {
+              // Opposite polarity to the far chasm anchor -> lock in & generate stable bridge!
+              b.x = sock.x;
+              b.y = sock.y;
+              b.vx = 0;
+              b.fixed = true;
+              sock.lockedBlockId = b.id;
+              const br = bridges.find((x) => x.id === sock.bridgeId);
+              if (br && !br.active) {
+                br.active = true;
+                br.progress = 0.08;
+                this.bridgesBuilt++;
+                this.polarityConnectionsMade++;
+                this.audio.playBridgeBuild();
+                this.camera.shake = Math.max(this.camera.shake, 7.5);
+                this._spawnBurst(sock.x + sock.w, sock.y + sock.h / 2, 26, '#ffe59c');
+                this._spawnBurst(br.x + br.w / 2, br.y + br.h / 2, 22, b.polarity === 'pos' ? '#ff8b78' : '#7ac8ff');
+              }
+              break;
+            } else {
+              // Same polarity as the far chasm anchor -> show cross-chasm repulsion sparks!
+              sock.repelActive = true;
+              if (dt > 0 && this.mode === 'playing') {
+                this.repelSoundTimer -= dt;
+                if (this.repelSoundTimer <= 0) {
+                  this.repelSoundTimer = 0.72;
+                  this.audio.playPolarityRepel();
+                }
+                b.x = this._clamp(b.x - 18 * dt, b.minX, b.maxX);
+              }
+            }
+          }
+        }
+      }
+
+      // Smoothly expand crystallized bridges across the chasm
+      for (const br of bridges) {
+        if (br.active && br.progress < 1) {
+          br.progress = Math.min(1, br.progress + dt * 1.9);
         }
       }
     }
@@ -1286,6 +1374,8 @@
         const litSeals = requiredSeals.filter((r) => r.active).length;
         const requiredCircuits = (this.level.polarityCircuits || []).filter((c) => c.required);
         const litCircuits = requiredCircuits.filter((c) => c.active).length;
+        const bridges = this.level.polarityBridges || [];
+        const builtBridges = bridges.filter((b) => b.active).length;
         this.ui.showComplete({
           phase: this.phase,
           shards: `${collected} / ${this.level.shards.length}`,
@@ -1294,6 +1384,7 @@
           pots: this.potsNudged,
           seals: `${litSeals} / ${requiredSeals.length}`,
           circuits: `${litCircuits} / ${requiredCircuits.length}`,
+          bridges: `${builtBridges} / ${bridges.length}`,
           bondsMade: this.polarityConnectionsMade,
           angleChanges: Math.round(this.mirrorTurns * 57.3),
         });
@@ -1451,6 +1542,8 @@
       const litSeals = requiredSeals.filter((r) => r.active).length;
       const requiredCircuits = (this.level.polarityCircuits || []).filter((c) => c.required);
       const litCircuits = requiredCircuits.filter((c) => c.active).length;
+      const bridges = this.level.polarityBridges || [];
+      const builtBridges = bridges.filter((b) => b.active).length;
       const collector = (this.level.receptors || []).find((r) => r.kind === 'collector');
       const collectorCharge = collector ? (collector.active ? 1 : collector.charge) : 0;
       const progress = this._clamp(
@@ -1462,8 +1555,8 @@
         phase: this.phase,
         shards: collected,
         totalShards: this.level.shards.length,
-        seals: this.phase === 4 ? litCircuits : litSeals,
-        totalSeals: this.phase === 4 ? requiredCircuits.length : requiredSeals.length,
+        seals: this.phase === 5 ? builtBridges : (this.phase === 4 ? litCircuits : litSeals),
+        totalSeals: this.phase === 5 ? bridges.length : (this.phase === 4 ? requiredCircuits.length : requiredSeals.length),
         collectorCharge,
         progress,
       });

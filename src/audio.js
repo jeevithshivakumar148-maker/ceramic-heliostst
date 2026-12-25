@@ -617,6 +617,27 @@
         osc.stop(t + 1.5);
       });
     }
+
+    playBridgeBuild() {
+      if (!this.ctx || this.muted) return;
+      const now = this.ctx.currentTime;
+      // Ascending crystallized bridge chord
+      const chord = [220, 277.18, 329.63, 440, 554.37, 659.25, 880];
+      chord.forEach((f, idx) => {
+        const t = now + idx * 0.055;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = idx < 2 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(f, t);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.015, t + 0.55);
+        gain.gain.setValueAtTime(idx < 2 ? 0.1 : 0.085, t);
+        gain.gain.exponentialRampToValueAtTime(0.0007, t + 1.25);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + 1.35);
+      });
+    }
   }
 
   window.CH.WorkshopAudio = WorkshopAudio;

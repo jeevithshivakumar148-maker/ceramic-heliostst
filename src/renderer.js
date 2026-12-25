@@ -112,9 +112,17 @@
       // 8. Playable platforms, drying racks, swaying timber beams, & glazed kiln dais
       this._drawPlatforms(ctx, level, time);
 
-      // 8b. Phase 2 Bronze Heliostat Mirrors (pedestal + rotating reflective disk)
+      // 8b. Phase 2/3 Bronze Heliostat Mirrors (pedestal + rotating reflective disk)
       if (level.mirrors) {
         this._drawMirrors(ctx, level.mirrors, state, time);
+      }
+
+      // 8c. Phase 5 Polarity Bridge Sockets & Crystallized Bridges
+      if (level.bridgeSockets) {
+        this._drawBridgeSockets(ctx, level.bridgeSockets, level.polarityBlocks, time);
+      }
+      if (level.polarityBridges) {
+        this._drawPolarityBridges(ctx, level.polarityBridges, time);
       }
 
       // 9. Interactive clay pots
@@ -402,6 +410,15 @@
         } else if (g.id === 'p4-g-chain') {
           const c2 = level.polarityCircuits && level.polarityCircuits.find((c) => c.id === 'bond-east');
           if (c2 && c2.active) alpha = 0.18;
+        } else if (g.id === 'p5-g-1') {
+          const b1 = level.polarityBridges && level.polarityBridges.find((b) => b.id === 'bridge-1');
+          if (b1 && b1.active) alpha = 0.16;
+        } else if (g.id === 'p5-g-2a') {
+          const b2 = level.polarityBridges && level.polarityBridges.find((b) => b.id === 'bridge-2a');
+          if (b2 && b2.active) alpha = 0.16;
+        } else if (g.id === 'p5-g-2b') {
+          const b3 = level.polarityBridges && level.polarityBridges.find((b) => b.id === 'bridge-2b');
+          if (b3 && b3.active) alpha = 0.16;
         }
         const float = Math.sin(time * 1.6 + g.x * 0.02) * 2;
         ctx.globalAlpha = alpha;
@@ -1590,6 +1607,140 @@
         ctx.beginPath();
         ctx.ellipse(-pot.w * 0.16, 2, 3, pot.h * 0.22, -0.15, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    _drawBridgeSockets(ctx, sockets, blocks, time) {
+      for (const s of sockets) {
+        ctx.save();
+        const isLocked = Boolean(s.lockedBlockId);
+        const isPos = s.expectedPolarity === 'pos';
+        const pulse = 0.65 + Math.sin(time * 4.5 + s.x * 0.02) * 0.35;
+
+        // Recessed brass floor mounting plate
+        ctx.fillStyle = '#473022';
+        ctx.fillRect(s.x - 8, s.y + s.h - 5, s.w + 16, 11);
+        ctx.fillStyle = isLocked ? '#e8c179' : '#9c7542';
+        ctx.fillRect(s.x - 5, s.y + s.h - 1, s.w + 10, 4);
+
+        if (!isLocked) {
+          // Subtle glowing silhouette outline showing the socket awaits opposite polarity
+          const tint = s.repelActive
+            ? '255, 112, 92'
+            : (isPos ? '255, 118, 96' : '94, 186, 255');
+          ctx.strokeStyle = `rgba(${tint}, ${0.42 + pulse * 0.42})`;
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([6, 5]);
+          this._roundRect(ctx, s.x + 1, s.y + 1, s.w - 2, s.h - 2, 7);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Faint polarity emblem inside empty socket
+          const cx = s.x + s.w / 2;
+          const cy = s.y + s.h / 2;
+          ctx.strokeStyle = `rgba(${tint}, ${0.35 + pulse * 0.35})`;
+          ctx.lineWidth = 3.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(cx - 8, cy);
+          ctx.lineTo(cx + 8, cy);
+          if (isPos) {
+            ctx.moveTo(cx, cy - 8);
+            ctx.lineTo(cx, cy + 8);
+          }
+          ctx.stroke();
+        }
+
+        // Cross-chasm repulsion arcs if wrong polarity is placed near socket!
+        if (s.repelActive && blocks) {
+          const anchor = blocks.find((b) => b.id === s.anchorId);
+          if (anchor) {
+            const ax = s.x + s.w;
+            const ay = s.y + s.h / 2;
+            const bx = anchor.x;
+            const by = anchor.y + anchor.h / 2;
+            const mx = (ax + bx) / 2;
+            const my = (ay + by) / 2;
+            const repelCol = isPos ? '#73c6ff' : '#ff7b66';
+            ctx.strokeStyle = repelCol;
+            ctx.globalAlpha = 0.6 + Math.sin(time * 20) * 0.35;
+            ctx.lineWidth = 3;
+            for (const dir of [-1, 1]) {
+              const cx = mx + dir * 16;
+              ctx.beginPath();
+              ctx.moveTo(cx - dir * 8, my - 13);
+              ctx.lineTo(cx, my);
+              ctx.lineTo(cx - dir * 8, my + 13);
+              ctx.stroke();
+            }
+          }
+        }
+
+        ctx.restore();
+      }
+    }
+
+    _drawPolarityBridges(ctx, bridges, time) {
+      for (const br of bridges) {
+        ctx.save();
+        if (!br.active) {
+          // Blueprint ghost outline across chasm so player immediately sees the gap to span!
+          ctx.strokeStyle = 'rgba(247, 217, 150, 0.25)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([8, 8]);
+          this._roundRect(ctx, br.x, br.y, br.w, br.h, 4);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+          continue;
+        }
+
+        const curW = br.w * Math.min(1, br.progress);
+        const colL = br.fromPolarity === 'pos' ? '#ff6d5a' : '#4fa8ff';
+        const colR = br.toPolarity === 'pos' ? '#ff6d5a' : '#4fa8ff';
+
+        // Soft radiant glow under the stable energy deck
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const under = ctx.createLinearGradient(br.x, br.y, br.x + curW, br.y);
+        under.addColorStop(0, br.fromPolarity === 'pos' ? 'rgba(255, 110, 88, 0.42)' : 'rgba(84, 178, 255, 0.42)');
+        under.addColorStop(0.5, 'rgba(255, 232, 168, 0.5)');
+        under.addColorStop(1, br.toPolarity === 'pos' ? 'rgba(255, 110, 88, 0.42)' : 'rgba(84, 178, 255, 0.42)');
+        ctx.fillStyle = under;
+        ctx.fillRect(br.x, br.y - 6, curW, br.h + 18);
+        ctx.restore();
+
+        // Solid crystallized ceramic-energy deck gradient
+        const deckGrad = ctx.createLinearGradient(br.x, br.y, br.x + br.w, br.y);
+        deckGrad.addColorStop(0, colL);
+        deckGrad.addColorStop(0.5, '#f8e0a0');
+        deckGrad.addColorStop(1, colR);
+        ctx.fillStyle = deckGrad;
+        this._roundRect(ctx, br.x, br.y, curW, br.h, 5);
+        ctx.fill();
+
+        // Bright white-gold walkable top surface
+        ctx.fillStyle = 'rgba(255, 250, 232, 0.85)';
+        ctx.fillRect(br.x + 2, br.y + 1, Math.max(0, curW - 4), 4);
+
+        // Beveled interlocking energy tile seams
+        ctx.fillStyle = 'rgba(38, 20, 18, 0.22)';
+        for (let tx = br.x + 28; tx < br.x + curW - 10; tx += 30) {
+          ctx.fillRect(tx, br.y + 4, 2, br.h - 6);
+        }
+
+        // Animated golden shimmer nodes floating underneath the bridge
+        const count = Math.max(2, Math.floor(curW / 54));
+        for (let i = 0; i < count; i++) {
+          const sx = br.x + 24 + i * 54;
+          const sy = br.y + br.h + 7 + Math.sin(time * 4 + i * 1.1) * 3;
+          ctx.fillStyle = 'rgba(255, 236, 176, 0.62)';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
         ctx.restore();
       }
     }

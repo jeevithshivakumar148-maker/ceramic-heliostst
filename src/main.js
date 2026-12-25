@@ -20,6 +20,7 @@
   const btnP2 = el('btn-p2');
   const btnP3 = el('btn-p3');
   const btnP4 = el('btn-p4');
+  const btnP5 = el('btn-p5');
 
   const titleOverlay = el('title-overlay');
   const inspectOverlay = el('inspect-overlay');
@@ -56,8 +57,16 @@
       btnP2.classList.toggle('active', phase === 2);
       btnP3.classList.toggle('active', phase === 3);
       btnP4.classList.toggle('active', phase === 4);
+      btnP5.classList.toggle('active', phase === 5);
 
-      if (phase === 4) {
+      if (phase === 5) {
+        hudEyebrow.textContent = 'Level 1 · Phase 5';
+        hudTitle.textContent = 'Polarity Chasm';
+        progressLabel.textContent = 'To Kiln Gate';
+        hudSeals.classList.remove('hidden');
+        hudSeals.title = 'Polarity Bridges Built';
+        hudCollector.classList.add('hidden');
+      } else if (phase === 4) {
         hudEyebrow.textContent = 'Level 1 · Phase 4';
         hudTitle.textContent = 'Polarity Sanctum';
         progressLabel.textContent = 'To Inner Gate';
@@ -88,7 +97,7 @@
     updateHUD({ phase, shards, totalShards, seals, totalSeals, collectorCharge, progress }) {
       shardCount.textContent = String(shards);
       shardTotal.textContent = String(totalShards);
-      if (phase === 2 || phase === 4) {
+      if (phase === 2 || phase === 4 || phase === 5) {
         sealCount.textContent = String(seals);
         sealTotal.textContent = String(totalSeals);
       } else if (phase === 3) {
@@ -169,15 +178,25 @@
         el('stat-jumps').textContent = '100%';
         el('stat-pots').textContent = `${stats.angleChanges}°`;
         btnNext.textContent = 'Next: Polarity Blocks';
-      } else {
-        el('complete-eyebrow').textContent = 'Level 1 Complete';
+      } else if (stats.phase === 4) {
+        el('complete-eyebrow').textContent = 'Phase 4 Complete';
         el('complete-title').textContent = 'Polarity Mastered';
         el('complete-body').textContent =
-          'By pairing Red Positive (+) and Blue Negative (−) glaze blocks into living alternating chains, you energized the ancient polarity gate and completed Level 1!';
+          'By pairing Red Positive (+) and Blue Negative (−) glaze blocks into alternating chains, you energized the gate toward the ancient chasm.';
         el('stat-third-label').textContent = 'Circuits';
         el('stat-fourth-label').textContent = 'Bonds Forged';
         el('stat-jumps').textContent = stats.circuits;
         el('stat-pots').textContent = String(stats.bondsMade);
+        btnNext.textContent = 'Next: Build Bridge';
+      } else {
+        el('complete-eyebrow').textContent = 'Level 1 Complete';
+        el('complete-title').textContent = 'First Bridge Forged';
+        el('complete-body').textContent =
+          'Using opposite-polarity blocks across the ancient chasms, you crystallized stable bridges all the way to the Kiln Sanctuary and completed all 5 phases of Level 1!';
+        el('stat-third-label').textContent = 'Bridges';
+        el('stat-fourth-label').textContent = 'Time';
+        el('stat-jumps').textContent = stats.bridges;
+        el('stat-pots').textContent = stats.time;
         btnNext.textContent = 'Replay from Phase 1';
       }
       el('stat-shards').textContent = stats.shards;
@@ -191,10 +210,12 @@
   el('btn-start-phase2').addEventListener('click', () => game.start(2));
   el('btn-start-phase3').addEventListener('click', () => game.start(3));
   el('btn-start-phase4').addEventListener('click', () => game.start(4));
+  el('btn-start-phase5').addEventListener('click', () => game.start(5));
   btnP1.addEventListener('click', () => game.switchPhase(1));
   btnP2.addEventListener('click', () => game.switchPhase(2));
   btnP3.addEventListener('click', () => game.switchPhase(3));
   btnP4.addEventListener('click', () => game.switchPhase(4));
+  btnP5.addEventListener('click', () => game.switchPhase(5));
   el('btn-audio').addEventListener('click', () => game.toggleAudio());
   el('btn-restart').addEventListener('click', () => game.restartPhase());
   el('btn-controls').addEventListener('click', () => game.toggleControls());
