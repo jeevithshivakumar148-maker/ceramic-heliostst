@@ -1,0 +1,65 @@
+/* Level 3 · Phase 2 — Negative Block Discovery (Cobalt Sapphire & Silver Theme) */
+.l3-phase-2 {
+  --phase-accent: #4c9be8;
+  --phase-accent-deep: #1b4d8c;
+  --phase-silver: #a7d4ff;
+  --phase-glow: rgba(76, 155, 232, 0.42);
+  --phase-hud-bg: rgba(12, 20, 34, 0.82);
+}
+
+.l3-phase-2 .hud-badge,
+.l3-phase-2 .hud-shards,
+.l3-phase-2 .hud-seals,
+.l3-phase-2 .hud-progress-wrap,
+.l3-phase-2 .phase-tabs,
+.l3-phase-2 .icon-btn,
+.l3-phase-2 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 52%, transparent);
+}
+
+.l3-phase-2 .minus-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #6cbaff, #1d579c);
+  color: #f4faff;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l3-phase-2 .hud-eyebrow,
+.l3-phase-2 .title-kicker,
+.l3-phase-2 .panel-eyebrow {
+  color: var(--phase-silver);
+}
+
+.l3-phase-2 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(18, 32, 54, 0.94), rgba(10, 16, 28, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 58%, transparent);
+  box-shadow: 0 24px 66px rgba(3, 8, 18, 0.72), 0 0 46px var(--phase-glow), inset 0 1px 0 rgba(196, 228, 255, 0.16);
+}
+
+.l3-phase-2 .btn-primary,
+.l3-phase-2 .phase-tab.active {
+  background: linear-gradient(180deg, #4c9be8, #1b4d8c);
+  border-color: rgba(206, 232, 255, 0.6);
+  color: #f6fbff;
+  box-shadow: 0 8px 24px rgba(76, 155, 232, 0.38);
+}
+
+.l3-phase-2 .btn-primary:hover {
+  background: linear-gradient(180deg, #65aff5, #245fa6);
+}
+
+.l3-phase-2 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent-deep), var(--phase-accent), var(--phase-silver));
+}
+
+.l3-phase-2 .sun-emblem {
+  stroke: var(--phase-silver);
+}
