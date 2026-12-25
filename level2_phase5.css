@@ -1,0 +1,58 @@
+/* Level 2 · Phase 5 — Mirror Navigation (Terracotta & Cyan Horizon Theme) */
+.l2-phase-5 {
+  --phase-accent: #3ea3bd;
+  --phase-accent-deep: #1e5b6e;
+  --phase-terra: #d97343;
+  --phase-gold: #f6cf76;
+  --phase-glow: rgba(62, 163, 189, 0.36);
+  --phase-hud-bg: rgba(18, 25, 30, 0.8);
+}
+
+.l2-phase-5 .hud-badge,
+.l2-phase-5 .hud-shards,
+.l2-phase-5 .hud-seals,
+.l2-phase-5 .hud-collector,
+.l2-phase-5 .hud-progress-wrap,
+.l2-phase-5 .phase-tabs,
+.l2-phase-5 .icon-btn,
+.l2-phase-5 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 46%, transparent);
+}
+
+.l2-phase-5 .hud-eyebrow,
+.l2-phase-5 .title-kicker,
+.l2-phase-5 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l2-phase-5 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(28, 38, 46, 0.93), rgba(16, 20, 24, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 52%, transparent);
+  box-shadow: 0 24px 64px rgba(5, 10, 14, 0.7), 0 0 44px var(--phase-glow), inset 0 1px 0 rgba(212, 244, 252, 0.16);
+}
+
+.l2-phase-5 .btn-primary,
+.l2-phase-5 .phase-tab.active {
+  background: linear-gradient(180deg, #d97343, #9c4220);
+  border-color: rgba(255, 228, 194, 0.56);
+  color: #fff9f2;
+  box-shadow: 0 8px 24px rgba(217, 115, 67, 0.36);
+}
+
+.l2-phase-5 .btn-primary:hover {
+  background: linear-gradient(180deg, #e88656, #b04e28);
+}
+
+.l2-phase-5 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-terra), var(--phase-accent), var(--phase-gold));
+}
+
+.l2-phase-5 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l2-phase-5 .mirror-dial {
+  border-color: rgba(62, 163, 189, 0.65);
+  box-shadow: 0 12px 32px rgba(5, 10, 14, 0.55), 0 0 24px rgba(62, 163, 189, 0.25);
+}
