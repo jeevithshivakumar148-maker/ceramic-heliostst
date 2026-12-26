@@ -1,0 +1,72 @@
+/* Level 6 · Phase 4 — Mirror Position Management (Amethyst-Bronze & Rail-Cyan Theme) */
+.l6-phase-4 {
+  --phase-accent: #a86ee8;
+  --phase-accent-deep: #582c96;
+  --phase-sky: #6cc4e8;
+  --phase-gold: #ffe08a;
+  --phase-glow: rgba(168, 110, 232, 0.42);
+  --phase-hud-bg: rgba(24, 18, 34, 0.84);
+}
+
+.l6-phase-4 .hud-badge,
+.l6-phase-4 .hud-shards,
+.l6-phase-4 .hud-seals,
+.l6-phase-4 .hud-collector,
+.l6-phase-4 .hud-progress-wrap,
+.l6-phase-4 .phase-tabs,
+.l6-phase-4 .icon-btn,
+.l6-phase-4 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 55%, transparent);
+}
+
+.l6-phase-4 .rail-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #cda8ff, #582c96);
+  color: #160a26;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l6-phase-4 .hud-eyebrow,
+.l6-phase-4 .title-kicker,
+.l6-phase-4 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l6-phase-4 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(32, 22, 44, 0.94), rgba(14, 10, 22, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 60%, transparent);
+  box-shadow: 0 24px 66px rgba(8, 5, 14, 0.76), 0 0 48px var(--phase-glow), inset 0 1px 0 rgba(220, 200, 255, 0.16);
+}
+
+.l6-phase-4 .btn-primary,
+.l6-phase-4 .phase-tab.active {
+  background: linear-gradient(180deg, #a86ee8, #582c96);
+  border-color: rgba(234, 218, 255, 0.6);
+  color: #fbf8ff;
+  box-shadow: 0 8px 24px rgba(168, 110, 232, 0.38);
+}
+
+.l6-phase-4 .btn-primary:hover {
+  background: linear-gradient(180deg, #ba84f5, #6936b0);
+}
+
+.l6-phase-4 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-sky), var(--phase-accent), var(--phase-gold));
+}
+
+.l6-phase-4 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l6-phase-4 .mirror-dial {
+  border-color: rgba(168, 110, 232, 0.68);
+  box-shadow: 0 12px 32px rgba(8, 5, 14, 0.56), 0 0 24px rgba(168, 110, 232, 0.28);
+}
