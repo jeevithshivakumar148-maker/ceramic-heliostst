@@ -1406,11 +1406,64 @@
       const spinSpeed = r.active ? 3.8 : isLit ? (0.4 + charge * 3.0) : 0.08;
       const spin = time * spinSpeed;
 
-      // Towering masonry collector mount housing behind the parabolic core
-      ctx.fillStyle = '#3b241d';
-      ctx.fillRect(r.x - 36, r.y - 68, 72, 138);
-      ctx.fillStyle = '#5c3b2c';
-      ctx.fillRect(r.x - 28, r.y - 62, 56, 126);
+      // Moving collector rail track OR static masonry mount housing
+      if (r.motion) {
+        const m = r.motion;
+        const dx = m.endX - m.startX;
+        const dy = m.endY - m.startY;
+        const len = Math.hypot(dx, dy) || 1;
+        const ang = Math.atan2(dy, dx);
+        ctx.save();
+        ctx.translate(m.startX, m.startY);
+        ctx.rotate(ang);
+        // Heavy recessed bronze rail beam
+        ctx.fillStyle = '#2d1c15';
+        ctx.fillRect(-20, -18, len + 40, 36);
+        ctx.fillStyle = '#5c3b2c';
+        ctx.fillRect(-14, -12, len + 28, 24);
+        // Twin polished brass guide rails
+        ctx.fillStyle = r.active ? '#f4c86c' : '#a87d44';
+        ctx.fillRect(-10, -10, len + 20, 4);
+        ctx.fillRect(-10, 6, len + 20, 4);
+        // Glowing energy guide slot along center of track
+        ctx.fillStyle = charge > 0.03
+          ? `rgba(255, 224, 132, ${0.32 + charge * 0.62})`
+          : 'rgba(78, 197, 193, 0.35)';
+        ctx.fillRect(0, -3, len, 6);
+        // Precision tick notches along track
+        ctx.fillStyle = 'rgba(255, 236, 196, 0.32)';
+        for (let tx = 0; tx <= len; tx += 28) {
+          ctx.fillRect(tx - 1, -15, 2, 4);
+          ctx.fillRect(tx - 1, 11, 2, 4);
+        }
+        // Brass end-stop bumpers
+        ctx.fillStyle = '#e0b369';
+        ctx.fillRect(-24, -22, 10, 44);
+        ctx.fillRect(len + 14, -22, 10, 44);
+        ctx.restore();
+
+        // Compact sliding bronze carriage yoke behind moving collector
+        ctx.fillStyle = '#3b241d';
+        this._roundRect(ctx, r.x - 42, r.y - 42, 84, 84, 14);
+        ctx.fill();
+        ctx.strokeStyle = '#c89b5a';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        // Sliding brass roller bearings
+        ctx.fillStyle = '#e5bd75';
+        ctx.beginPath();
+        ctx.arc(r.x - 28, r.y - 34, 5, 0, Math.PI * 2);
+        ctx.arc(r.x + 28, r.y - 34, 5, 0, Math.PI * 2);
+        ctx.arc(r.x - 28, r.y + 34, 5, 0, Math.PI * 2);
+        ctx.arc(r.x + 28, r.y + 34, 5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Towering masonry collector mount housing behind the parabolic core
+        ctx.fillStyle = '#3b241d';
+        ctx.fillRect(r.x - 36, r.y - 68, 72, 138);
+        ctx.fillStyle = '#5c3b2c';
+        ctx.fillRect(r.x - 28, r.y - 62, 56, 126);
+      }
       // Heavy bronze intake ring brackets
       ctx.strokeStyle = '#9f7540';
       ctx.lineWidth = 6;

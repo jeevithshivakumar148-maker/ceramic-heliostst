@@ -1,0 +1,76 @@
+/* Level 4 · Phase 3 — Moving Collector Beam (Copper-Teal & Solar Gold Theme) */
+.l4-phase-3 {
+  --phase-accent: #4ec5c1;
+  --phase-accent-deep: #246c72;
+  --phase-sky: #7cc9c6;
+  --phase-gold: #ffd980;
+  --phase-glow: rgba(78, 197, 193, 0.4);
+  --phase-hud-bg: rgba(18, 28, 30, 0.82);
+}
+
+.l4-phase-3 .hud-badge,
+.l4-phase-3 .hud-shards,
+.l4-phase-3 .hud-seals,
+.l4-phase-3 .hud-collector,
+.l4-phase-3 .hud-progress-wrap,
+.l4-phase-3 .phase-tabs,
+.l4-phase-3 .icon-btn,
+.l4-phase-3 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 52%, transparent);
+}
+
+.l4-phase-3 .rail-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #7be0dc, #246c72);
+  color: #102022;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l4-phase-3 .hud-eyebrow,
+.l4-phase-3 .title-kicker,
+.l4-phase-3 .panel-eyebrow {
+  color: var(--phase-sky);
+}
+
+.l4-phase-3 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(24, 38, 40, 0.94), rgba(12, 20, 22, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 58%, transparent);
+  box-shadow: 0 24px 66px rgba(6, 10, 12, 0.72), 0 0 46px var(--phase-glow), inset 0 1px 0 rgba(190, 245, 242, 0.16);
+}
+
+.l4-phase-3 .btn-primary,
+.l4-phase-3 .phase-tab.active {
+  background: linear-gradient(180deg, #4ec5c1, #246c72);
+  border-color: rgba(206, 248, 245, 0.6);
+  color: #0e1e20;
+  box-shadow: 0 8px 24px rgba(78, 197, 193, 0.36);
+}
+
+.l4-phase-3 .btn-primary:hover {
+  background: linear-gradient(180deg, #69dad6, #2d828a);
+}
+
+.l4-phase-3 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent-deep), var(--phase-accent), var(--phase-gold));
+}
+
+.l4-phase-3 .hud-collector-fill {
+  background: linear-gradient(90deg, #4ec5c1, #f4c15e, #fff2be);
+}
+
+.l4-phase-3 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l4-phase-3 .mirror-dial {
+  border-color: rgba(78, 197, 193, 0.68);
+  box-shadow: 0 12px 32px rgba(6, 10, 12, 0.56), 0 0 24px rgba(78, 197, 193, 0.28);
+}

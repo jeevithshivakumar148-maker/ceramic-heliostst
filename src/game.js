@@ -578,6 +578,9 @@
       if (this.level.movingSun) {
         this._updateMovingSun(this.mode === 'playing' ? dt : dt * 0.35);
       }
+      if (this.level.receptors) {
+        this._updateMovingReceptors(this.mode === 'playing' ? dt : dt * 0.35);
+      }
       if (this.level.mirrors) {
         this._updateBeams(dt);
       }
@@ -957,6 +960,22 @@
       }
     }
 
+    _updateMovingReceptors(dt) {
+      const receptors = this.level.receptors || [];
+      for (const r of receptors) {
+        const m = r.motion;
+        if (!m) continue;
+        if (m.stopWhenActive && r.active) continue;
+        r.motionTimer = (r.motionTimer || 0) + dt;
+        const period = m.period || 12;
+        const phase = m.phaseOffset || 0;
+        const u = 0.5 - 0.5 * Math.cos(((r.motionTimer + phase) / period) * Math.PI * 2);
+        r.x = m.startX + (m.endX - m.startX) * u;
+        r.y = m.startY + (m.endY - m.startY) * u;
+        r.motionProgress = u;
+      }
+    }
+
     _updateBeams(dt) {
       this.beams = [];
       const mirrors = this.level.mirrors || [];
@@ -1119,7 +1138,8 @@
               this._activateReceptor(r);
             }
           } else {
-            r.charge = Math.max(0, r.charge - dt * (r.kind === 'collector' ? 0.35 : 0.65));
+            const defaultDecay = r.kind === 'collector' ? 0.35 : 0.65;
+            r.charge = Math.max(0, r.charge - dt * (typeof r.decayRate === 'number' ? r.decayRate : defaultDecay));
           }
         }
 
