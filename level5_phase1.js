@@ -3,12 +3,12 @@
   window.CH.bootPhasePage({
     phase: 1,
     name: 'Level 5 Phase 1 — First Thermal Cracks',
-    nextPage: 'index.html',
+    nextPage: 'level5_phase2.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel5Phase1();
     },
     onNavigate: function (targetPhase) {
-      if (targetPhase === 1) {
+      if (targetPhase === 1 || targetPhase === 2) {
         window.location.href = 'level5_phase1.html?autoplay=1';
       } else {
         window.location.href = 'index.html';

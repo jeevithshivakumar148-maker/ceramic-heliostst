@@ -723,6 +723,7 @@
       for (const plat of this.level.platforms) {
         if (plat.oneWay) continue;
         if (plat.type === 'sunbridge' && !plat.active) continue;
+        if (plat.type === 'unstable' && plat.collapsed) continue;
         solidX.push(plat);
       }
       if (this.level.doors) {
@@ -804,6 +805,7 @@
 
       for (const plat of allY) {
         if (plat.type === 'sunbridge' && !plat.active) continue;
+        if (plat.type === 'unstable' && plat.collapsed) continue;
         if (plat.oneWay) {
           if (p.vy >= 0 && prevBottom <= plat.y + 12 &&
             p.x + p.w > plat.x + 2 && p.x < plat.x + plat.w - 2 &&
@@ -959,6 +961,30 @@
           }
         } else if (plat.type === 'sunbridge' && plat.active) {
           plat.appearAlpha = Math.min(1, (plat.appearAlpha || 0) + dt * 2.2);
+        } else if (plat.type === 'unstable') {
+          const standing = Boolean(this.player && this.player.standingPlatform === plat);
+          const stableTime = plat.stableTime || 1.25;
+          const respawnTime = plat.respawnTime || 2.6;
+          if (plat.collapsed) {
+            plat.collapseTimer = (plat.collapseTimer || 0) - dt;
+            if (plat.collapseTimer <= 0) {
+              plat.collapsed = false;
+              plat.triggered = false;
+              plat.unstableTimer = 0;
+            }
+          } else {
+            if (standing || plat.autoCycle) {
+              plat.triggered = true;
+            }
+            if (plat.triggered) {
+              plat.unstableTimer = (plat.unstableTimer || 0) + dt;
+              if (plat.unstableTimer >= stableTime) {
+                plat.collapsed = true;
+                plat.collapseTimer = respawnTime;
+                this._spawnBurst(plat.x + plat.w / 2, plat.y + plat.h / 2, 16, '#ff7d40');
+              }
+            }
+          }
         }
       }
     }

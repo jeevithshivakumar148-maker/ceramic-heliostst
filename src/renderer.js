@@ -1252,6 +1252,49 @@
           continue;
         }
 
+        if (p.type === 'unstable') {
+          if (p.collapsed) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 132, 72, 0.28)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 6]);
+            this._roundRect(ctx, p.x, p.y, p.w, p.h, 4);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+            continue;
+          }
+          const ratio = p.triggered ? Math.min(1, (p.unstableTimer || 0) / (p.stableTime || 1.25)) : 0;
+          const jitter = ratio > 0.35 ? Math.sin(time * 46 + p.x) * (ratio * 3.2) : 0;
+          ctx.save();
+          ctx.translate(jitter, 0);
+          const ug = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
+          ug.addColorStop(0, ratio > 0.5 ? '#c4643e' : '#7b5441');
+          ug.addColorStop(1, '#36211c');
+          ctx.fillStyle = ug;
+          this._roundRect(ctx, p.x, p.y, p.w, p.h, 4);
+          ctx.fill();
+          // Glowing thermal fracture lines intensifying before collapse
+          ctx.strokeStyle = ratio > 0.45
+            ? `rgba(255, 188, 92, ${0.45 + ratio * 0.55})`
+            : 'rgba(255, 118, 62, 0.45)';
+          ctx.lineWidth = 1.6 + ratio * 1.4;
+          ctx.beginPath();
+          ctx.moveTo(p.x + p.w * 0.24, p.y + 2);
+          ctx.lineTo(p.x + p.w * 0.34, p.y + p.h * 0.55);
+          ctx.lineTo(p.x + p.w * 0.28, p.y + p.h - 2);
+          ctx.moveTo(p.x + p.w * 0.68, p.y + 2);
+          ctx.lineTo(p.x + p.w * 0.6, p.y + p.h * 0.6);
+          ctx.lineTo(p.x + p.w * 0.74, p.y + p.h - 2);
+          ctx.stroke();
+          ctx.strokeStyle = ratio > 0.5 ? '#ffaa5c' : '#9c6e4e';
+          ctx.lineWidth = 1.5;
+          this._roundRect(ctx, p.x, p.y, p.w, p.h, 4);
+          ctx.stroke();
+          ctx.restore();
+          continue;
+        }
+
         if (p.type === 'wood' || p.type === 'rack' || p.type === 'sway') {
           // Aged cedar plank surface
           const wGrad = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);

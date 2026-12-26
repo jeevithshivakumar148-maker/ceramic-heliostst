@@ -1,0 +1,79 @@
+/* Level 5 · Phase 2 — Unstable Platforms (Amber-Magma & Cracked Clay Theme) */
+.l5-phase-2 {
+  --phase-accent: #f08e3c;
+  --phase-accent-deep: #9c3d18;
+  --phase-sky: #f5b468;
+  --phase-gold: #ffe08a;
+  --phase-glow: rgba(240, 142, 60, 0.44);
+  --phase-hud-bg: rgba(30, 18, 14, 0.84);
+}
+
+.l5-phase-2 .hud-badge,
+.l5-phase-2 .hud-shards,
+.l5-phase-2 .hud-hazard-pill,
+.l5-phase-2 .hud-progress-wrap,
+.l5-phase-2 .phase-tabs,
+.l5-phase-2 .icon-btn,
+.l5-phase-2 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 55%, transparent);
+}
+
+.l5-phase-2 .hud-hazard-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--phase-accent) 55%, transparent);
+  backdrop-filter: blur(8px);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--phase-gold);
+}
+
+.l5-phase-2 .slab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #ffca74, #a8421b);
+  color: #210c05;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l5-phase-2 .hud-eyebrow,
+.l5-phase-2 .title-kicker,
+.l5-phase-2 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l5-phase-2 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(44, 24, 18, 0.94), rgba(18, 10, 8, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 62%, transparent);
+  box-shadow: 0 24px 66px rgba(10, 5, 3, 0.76), 0 0 48px var(--phase-glow), inset 0 1px 0 rgba(255, 224, 174, 0.16);
+}
+
+.l5-phase-2 .btn-primary,
+.l5-phase-2 .phase-tab.active {
+  background: linear-gradient(180deg, #f08e3c, #9c3d18);
+  border-color: rgba(255, 232, 188, 0.6);
+  color: #fff8ed;
+  box-shadow: 0 8px 24px rgba(240, 142, 60, 0.38);
+}
+
+.l5-phase-2 .btn-primary:hover {
+  background: linear-gradient(180deg, #ffa452, #b4481e);
+}
+
+.l5-phase-2 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent-deep), var(--phase-accent), var(--phase-gold));
+}
+
+.l5-phase-2 .sun-emblem {
+  stroke: var(--phase-gold);
+}
