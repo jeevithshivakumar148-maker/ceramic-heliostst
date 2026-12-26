@@ -3,12 +3,12 @@
   window.CH.bootPhasePage({
     phase: 1,
     name: 'Level 9 Phase 1 — Master Mirror Alignment',
-    nextPage: 'index.html',
+    nextPage: 'level9_phase2.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel9Phase1();
     },
     onNavigate: function (targetPhase) {
-      if (targetPhase === 1) {
+      if (targetPhase >= 1 && targetPhase <= 2) {
         window.location.href = 'level9_phase1.html?autoplay=1';
       } else {
         window.location.href = 'index.html';

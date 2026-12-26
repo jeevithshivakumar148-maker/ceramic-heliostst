@@ -1203,7 +1203,11 @@
           const inSunStage =
             typeof r.minSunU !== 'number' ||
             (this.sunProgress >= r.minSunU && this.sunProgress <= r.maxSunU);
-          if (r.litThisFrame && inSunStage) {
+          const seqReady =
+            !r.requiresPreviousId ||
+            Boolean((receptors.find((x) => x.id === r.requiresPreviousId) || {}).active);
+          r.sequenceBlocked = Boolean(r.litThisFrame && inSunStage && !seqReady);
+          if (r.litThisFrame && inSunStage && seqReady) {
             r.charge = Math.min(1, r.charge + dt / r.chargeTime);
             anyCharging = true;
             chargingMax = Math.max(chargingMax, r.charge);

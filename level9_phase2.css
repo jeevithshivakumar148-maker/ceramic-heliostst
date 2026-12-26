@@ -1,0 +1,71 @@
+/* Level 9 · Phase 2 — The Collector Sequence (Indigo-Amber Sequence Theme) */
+.l9-phase-2 {
+  --phase-accent: #7ea6f8;
+  --phase-accent-deep: #243b82;
+  --phase-sky: #8ad8ff;
+  --phase-gold: #ffe08a;
+  --phase-glow: rgba(126, 166, 248, 0.44);
+  --phase-hud-bg: rgba(18, 20, 34, 0.86);
+}
+
+.l9-phase-2 .hud-badge,
+.l9-phase-2 .hud-shards,
+.l9-phase-2 .hud-seals,
+.l9-phase-2 .hud-collector,
+.l9-phase-2 .hud-progress-wrap,
+.l9-phase-2 .phase-tabs,
+.l9-phase-2 .icon-btn,
+.l9-phase-2 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 56%, transparent);
+}
+
+.l9-phase-2 .seq-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #7ea6f8, #ffe08a);
+  color: #101628;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.l9-phase-2 .hud-eyebrow,
+.l9-phase-2 .title-kicker,
+.l9-phase-2 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l9-phase-2 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(24, 30, 56, 0.94), rgba(10, 12, 24, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 62%, transparent);
+  box-shadow: 0 24px 66px rgba(4, 8, 20, 0.78), 0 0 48px var(--phase-glow), inset 0 1px 0 rgba(214, 228, 255, 0.16);
+}
+
+.l9-phase-2 .btn-primary,
+.l9-phase-2 .phase-tab.active {
+  background: linear-gradient(180deg, #7ea6f8, #2b4594);
+  border-color: rgba(218, 232, 255, 0.6);
+  color: #f6f9ff;
+  box-shadow: 0 8px 24px rgba(126, 166, 248, 0.4);
+}
+
+.l9-phase-2 .btn-primary:hover {
+  background: linear-gradient(180deg, #98b9ff, #3856b0);
+}
+
+.l9-phase-2 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-sky), var(--phase-accent), var(--phase-gold));
+}
+
+.l9-phase-2 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l9-phase-2 .mirror-dial {
+  border-color: rgba(126, 166, 248, 0.68);
+  box-shadow: 0 12px 32px rgba(4, 8, 20, 0.56), 0 0 24px rgba(126, 166, 248, 0.3);
+}
