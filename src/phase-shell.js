@@ -33,6 +33,30 @@
     const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 
     const STORAGE_KEY = 'ch_campaign_v1';
+    const CAMPAIGN_ORDER = [];
+    for (let p = 1; p <= 6; p++) CAMPAIGN_ORDER.push(`phase${p}.html`);
+    for (let l = 2; l <= 10; l++) {
+      for (let p = 1; p <= 6; p++) CAMPAIGN_ORDER.push(`level${l}_phase${p}.html`);
+    }
+    const LEVEL_TITLES = [
+      'Level 1 · Ancient Kiln',
+      'Level 2 · Mirror Chambers',
+      'Level 3 · Polarity Bridge',
+      'Level 4 · Moving Sun',
+      'Level 5 · Thermal Crack',
+      'Level 6 · Dual Collector',
+      'Level 7 · Heliostat Chambers',
+      'Level 8 · Cracked Kiln Network',
+      'Level 9 · Master of Sun & Polarity',
+      'Level 10 · The Grand Sunlit Kiln',
+    ];
+    const labelForHref = (href) => {
+      const idx = CAMPAIGN_ORDER.indexOf(href);
+      if (idx < 0) return href;
+      const lvl = Math.floor(idx / 6) + 1;
+      const ph = (idx % 6) + 1;
+      return `Level ${lvl} · Phase ${ph}`;
+    };
     const currentHref = (window.location.pathname.split('/').pop() || 'phase1.html');
     const loadProgress = () => {
       try {
@@ -48,6 +72,22 @@
         const next = Object.assign({}, cur, patch, { completed });
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       } catch (_) {}
+    };
+    const isPhaseUnlocked = (href, completedMap) => {
+      const idx = CAMPAIGN_ORDER.indexOf(href);
+      if (idx <= 0) return true;
+      return Boolean(completedMap && completedMap[CAMPAIGN_ORDER[idx - 1]]);
+    };
+    const getFurthestUnlockedHref = (completedMap) => {
+      let best = CAMPAIGN_ORDER[0];
+      for (let i = 0; i < CAMPAIGN_ORDER.length; i++) {
+        if (isPhaseUnlocked(CAMPAIGN_ORDER[i], completedMap)) {
+          best = CAMPAIGN_ORDER[i];
+        } else {
+          break;
+        }
+      }
+      return best;
     };
 
     const ui = {
@@ -145,14 +185,162 @@
           donePatch.lastLabel = (el('btn-next-phase') && el('btn-next-phase').textContent) || 'Continue Adventure';
         }
         saveProgress(donePatch);
+        refreshTabLocks(loadProgress().completed || {});
       },
     };
+
+    const progressData = loadProgress();
+    const completedMap = progressData.completed || {};
+    const unlockedNow = isPhaseUnlocked(currentHref, completedMap);
+
+    // Sync HUD phase-tabs lock state
+    const refreshTabLocks = (comp) => {
+      document.querySelectorAll('.phase-tabs .phase-tab[href]').forEach((tab) => {
+        const href = (tab.getAttribute('href') || '').split('?')[0];
+        const ok = isPhaseUnlocked(href, comp);
+        tab.classList.toggle('locked', !ok);
+        if (!ok) {
+          tab.setAttribute('aria-disabled', 'true');
+          tab.title = `Level Locked — Complete previous phase to unlock`;
+          if (!tab.dataset.lockBound) {
+            tab.dataset.lockBound = '1';
+            tab.addEventListener('click', (e) => {
+              const latest = loadProgress().completed || {};
+              if (!isPhaseUnlocked(href, latest)) {
+                e.preventDefault();
+                showLockToast(`Level Locked — Complete previous phase first`);
+              }
+            });
+          }
+        } else {
+          tab.removeAttribute('aria-disabled');
+        }
+      });
+    };
+
+    const showLockToast = (msg) => {
+      if (!promptPill || !promptText || !promptKey) return;
+      promptKey.textContent = '🔒';
+      promptText.textContent = msg;
+      promptPill.classList.remove('hidden');
+      clearTimeout(showLockToast._t);
+      showLockToast._t = setTimeout(() => {
+        promptPill.classList.add('hidden');
+      }, 2200);
+    };
+
+    refreshTabLocks(completedMap);
+
+    // Build in-game Levels (1..10) Modal replacing the front hub interface
+    const buildLevelsModal = () => {
+      const shell = el('game-shell') || document.body;
+      const overlay = document.createElement('section');
+      overlay.id = 'ch-levels-overlay';
+      overlay.className = 'overlay modal-overlay hidden';
+      overlay.setAttribute('role', 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.innerHTML = `
+        <div class="ceramic-panel ch-levels-panel">
+          <p class="panel-eyebrow">Campaign Progression · Levels 1–10</p>
+          <h2 class="panel-title">Select Unlocked Level &amp; Phase</h2>
+          <div id="ch-levels-list" class="ch-levels-list"></div>
+          <div class="panel-actions">
+            <button id="ch-close-levels" class="btn-secondary" type="button">Resume Game</button>
+          </div>
+        </div>
+      `;
+      shell.appendChild(overlay);
+      const list = overlay.querySelector('#ch-levels-list');
+      const renderLevels = () => {
+        const comp = loadProgress().completed || {};
+        list.innerHTML = '';
+        for (let l = 1; l <= 10; l++) {
+          const firstHref = l === 1 ? 'phase1.html' : `level${l}_phase1.html`;
+          const levelUnlocked = isPhaseUnlocked(firstHref, comp);
+          const row = document.createElement('div');
+          row.className = 'ch-level-row' + (levelUnlocked ? '' : ' is-locked');
+          const head = document.createElement('div');
+          head.className = 'ch-level-head';
+          head.innerHTML = `<span class="ch-level-name">${LEVEL_TITLES[l - 1]}</span>` +
+            (levelUnlocked
+              ? `<span class="ch-level-status unlocked">Unlocked</span>`
+              : `<span class="ch-level-status locked">🔒 Level Locked</span>`);
+          row.appendChild(head);
+          const pills = document.createElement('div');
+          pills.className = 'ch-level-phases';
+          for (let p = 1; p <= 6; p++) {
+            const href = l === 1 ? `phase${p}.html` : `level${l}_phase${p}.html`;
+            const done = Boolean(comp[href]);
+            const ok = isPhaseUnlocked(href, comp);
+            const isCur = href === currentHref;
+            const node = document.createElement(ok ? 'a' : 'span');
+            node.className = 'ch-phase-pill' + (done ? ' is-done' : '') + (ok ? ' is-open' : ' is-locked') + (isCur ? ' is-current' : '');
+            if (ok) {
+              node.href = `${href}?autoplay=1`;
+              node.textContent = done ? `P${p} ✓` : `P${p}`;
+            } else {
+              node.textContent = `🔒 P${p}`;
+              node.title = 'Level Locked — Complete previous phase to unlock';
+            }
+            pills.appendChild(node);
+          }
+          row.appendChild(pills);
+          list.appendChild(row);
+        }
+      };
+      overlay.querySelector('#ch-close-levels').addEventListener('click', () => {
+        overlay.classList.add('hidden');
+      });
+      return { overlay, renderLevels };
+    };
+
+    const levelsModal = buildLevelsModal();
+    document.querySelectorAll('.hub-back-btn').forEach((btn) => {
+      btn.textContent = 'Levels 1–10';
+      btn.title = 'View Levels 1–10 & Lock Status';
+      btn.setAttribute('href', '#levels');
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        levelsModal.renderLevels();
+        levelsModal.overlay.classList.remove('hidden');
+      });
+    });
+
+    // If the user navigated directly to a locked level/phase, show Level Locked overlay
+    if (!unlockedNow) {
+      const idx = CAMPAIGN_ORDER.indexOf(currentHref);
+      const prevLabel = idx > 0 ? labelForHref(CAMPAIGN_ORDER[idx - 1]) : 'Level 1 · Phase 1';
+      const curLabel = labelForHref(currentHref);
+      const resumeHref = getFurthestUnlockedHref(completedMap);
+      const shell = el('game-shell') || document.body;
+      const lockOverlay = document.createElement('section');
+      lockOverlay.id = 'ch-locked-overlay';
+      lockOverlay.className = 'overlay modal-overlay';
+      lockOverlay.setAttribute('role', 'dialog');
+      lockOverlay.setAttribute('aria-modal', 'true');
+      lockOverlay.innerHTML = `
+        <div class="ceramic-panel ch-locked-panel">
+          <p class="panel-eyebrow">🔒 Level Locked</p>
+          <h2 class="panel-title">${curLabel} is Locked</h2>
+          <p class="panel-body">Complete <strong>${prevLabel}</strong> first to unlock ${curLabel}.</p>
+          <div class="panel-actions">
+            <button id="ch-btn-view-levels" class="btn-secondary" type="button">Levels 1–10</button>
+            <a class="btn-primary" href="${resumeHref}?autoplay=1">Play ${labelForHref(resumeHref)}</a>
+          </div>
+        </div>
+      `;
+      shell.appendChild(lockOverlay);
+      lockOverlay.querySelector('#ch-btn-view-levels').addEventListener('click', () => {
+        levelsModal.renderLevels();
+        levelsModal.overlay.classList.remove('hidden');
+      });
+    }
 
     const autoPlay = new URLSearchParams(window.location.search).get('autoplay') === '1';
 
     const game = new window.CH.WorkshopGame(el('game-canvas'), ui, {
       initialPhase: config.phase,
-      initialMode: autoPlay ? 'playing' : 'title',
+      initialMode: !unlockedNow ? 'title' : (autoPlay || currentHref === 'phase1.html' ? 'playing' : 'title'),
       levelFactory: config.levelFactory,
       onNavigate: config.onNavigate || function (targetPhase) {
         window.location.href = `phase${targetPhase}.html?autoplay=1`;
