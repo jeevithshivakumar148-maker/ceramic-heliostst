@@ -1,0 +1,72 @@
+/* Level 8 · Phase 1 — Connected Kiln Chambers (Deep Crimson-Basalt & Amber Theme) */
+.l8-phase-1 {
+  --phase-accent: #ff5c39;
+  --phase-accent-deep: #8f1f14;
+  --phase-sky: #f59456;
+  --phase-gold: #ffe08a;
+  --phase-glow: rgba(255, 92, 57, 0.44);
+  --phase-hud-bg: rgba(26, 14, 15, 0.86);
+}
+
+.l8-phase-1 .hud-badge,
+.l8-phase-1 .hud-shards,
+.l8-phase-1 .hud-seals,
+.l8-phase-1 .hud-collector,
+.l8-phase-1 .hud-progress-wrap,
+.l8-phase-1 .phase-tabs,
+.l8-phase-1 .icon-btn,
+.l8-phase-1 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 56%, transparent);
+}
+
+.l8-phase-1 .net-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #ffb46b, #8f1f14);
+  color: #1f0805;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l8-phase-1 .hud-eyebrow,
+.l8-phase-1 .title-kicker,
+.l8-phase-1 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l8-phase-1 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(40, 18, 20, 0.94), rgba(16, 8, 9, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 62%, transparent);
+  box-shadow: 0 24px 66px rgba(10, 3, 4, 0.78), 0 0 48px var(--phase-glow), inset 0 1px 0 rgba(255, 214, 174, 0.16);
+}
+
+.l8-phase-1 .btn-primary,
+.l8-phase-1 .phase-tab.active {
+  background: linear-gradient(180deg, #ff5c39, #8f1f14);
+  border-color: rgba(255, 224, 188, 0.6);
+  color: #fff8ed;
+  box-shadow: 0 8px 24px rgba(255, 92, 57, 0.38);
+}
+
+.l8-phase-1 .btn-primary:hover {
+  background: linear-gradient(180deg, #ff7856, #aa271a);
+}
+
+.l8-phase-1 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent-deep), var(--phase-accent), var(--phase-gold));
+}
+
+.l8-phase-1 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l8-phase-1 .mirror-dial {
+  border-color: rgba(255, 92, 57, 0.68);
+  box-shadow: 0 12px 32px rgba(10, 3, 4, 0.56), 0 0 24px rgba(255, 92, 57, 0.28);
+}

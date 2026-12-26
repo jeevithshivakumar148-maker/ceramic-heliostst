@@ -3,7 +3,7 @@
   window.CH.bootPhasePage({
     phase: 6,
     name: 'Level 7 Phase 6 — The Heliostat Master Test',
-    nextPage: 'index.html',
+    nextPage: 'level8_phase1.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel7Phase6();
     },
