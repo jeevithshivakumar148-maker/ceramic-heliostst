@@ -3,7 +3,7 @@
   window.CH.bootPhasePage({
     phase: 6,
     name: 'Level 4 Phase 6 — The Full-Day Challenge',
-    nextPage: 'index.html',
+    nextPage: 'level5_phase1.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel4Phase6();
     },

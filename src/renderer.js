@@ -112,6 +112,11 @@
       // 8. Playable platforms, drying racks, swaying timber beams, & glazed kiln dais
       this._drawPlatforms(ctx, level, time);
 
+      // 8a. Glowing Thermal Cracks (Level 5 hazard floor sections)
+      if (level.thermalCracks) {
+        this._drawThermalCracks(ctx, level.thermalCracks, time);
+      }
+
       // 8b. Phase 2/3 Bronze Heliostat Mirrors (pedestal + rotating reflective disk)
       if (level.mirrors) {
         this._drawMirrors(ctx, level.mirrors, state, time);
@@ -1048,6 +1053,86 @@
           ctx.arc(x, glowY, 3.5, 0, Math.PI * 2);
           ctx.fill();
         }
+        ctx.restore();
+      }
+    }
+
+    _drawThermalCracks(ctx, cracks, time) {
+      for (const c of cracks) {
+        const state = c.state || 'active';
+        const h = c.h || 16;
+        const pulse = 0.72 + Math.sin(time * 6 + c.x * 0.03) * 0.28;
+        ctx.save();
+
+        // Charred basalt recess cut into floor
+        ctx.fillStyle = '#1c100d';
+        ctx.fillRect(c.x, c.y - 2, c.w, h + 4);
+
+        if (state === 'active') {
+          // Rising molten heat aura above hazardous floor section
+          const glowH = 38 + pulse * 14;
+          const hg = ctx.createLinearGradient(c.x, c.y - glowH, c.x, c.y + 8);
+          hg.addColorStop(0, 'rgba(255, 84, 34, 0)');
+          hg.addColorStop(0.65, `rgba(255, 108, 42, ${0.28 * pulse})`);
+          hg.addColorStop(1, `rgba(255, 178, 72, ${0.68 * pulse})`);
+          ctx.fillStyle = hg;
+          ctx.fillRect(c.x - 4, c.y - glowH, c.w + 8, glowH + 8);
+
+          // Glowing magma core bed
+          const mg = ctx.createLinearGradient(c.x, c.y, c.x, c.y + h);
+          mg.addColorStop(0, '#ffd478');
+          mg.addColorStop(0.45, '#ff682b');
+          mg.addColorStop(1, '#8c1d10');
+          ctx.fillStyle = mg;
+          ctx.fillRect(c.x + 2, c.y, c.w - 4, h);
+
+          // Jagged glowing ceramic fissure veins
+          ctx.strokeStyle = '#fff3bf';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          const segs = Math.max(4, Math.floor(c.w / 18));
+          for (let i = 0; i <= segs; i++) {
+            const px = c.x + 4 + ((c.w - 8) * i) / segs;
+            const py = c.y + 3 + (i % 2 === 0 ? 1 : 6);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+
+          // Rising ember sparks
+          const sparkCount = Math.max(2, Math.floor(c.w / 28));
+          for (let i = 0; i < sparkCount; i++) {
+            const frac = ((time * 0.75 + i / sparkCount) % 1);
+            const sx = c.x + 12 + ((c.w - 24) * ((i * 0.618) % 1));
+            const sy = c.y - frac * 34;
+            ctx.fillStyle = `rgba(255, 214, 118, ${(1 - frac) * 0.9})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 2.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (state === 'warning') {
+          const warnPulse = 0.5 + 0.5 * Math.sin(time * 18);
+          ctx.fillStyle = `rgba(255, 134, 56, ${0.35 + warnPulse * 0.45})`;
+          ctx.fillRect(c.x + 2, c.y, c.w - 4, h);
+          ctx.strokeStyle = '#ffbc6b';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(c.x + 2, c.y, c.w - 4, h);
+        } else {
+          // Cooled dark basalt seam
+          ctx.fillStyle = '#332420';
+          ctx.fillRect(c.x + 2, c.y + 2, c.w - 4, h - 4);
+          ctx.strokeStyle = 'rgba(255, 128, 72, 0.22)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(c.x + 6, c.y + 6);
+          ctx.lineTo(c.x + c.w - 6, c.y + 6);
+          ctx.stroke();
+        }
+
+        // Scorched stone rim caps on left & right edges
+        ctx.fillStyle = '#472c23';
+        ctx.fillRect(c.x - 4, c.y - 3, 7, 10);
+        ctx.fillRect(c.x + c.w - 3, c.y - 3, 7, 10);
         ctx.restore();
       }
     }

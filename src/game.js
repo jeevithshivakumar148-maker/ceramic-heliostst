@@ -596,6 +596,7 @@
         this._updateDoors(dt);
         this._updatePots(dt);
         this._updateShards();
+        this._updateThermalCracks(dt);
         this._updateCheckpoints(dt);
         this._updateProximity();
         this._checkGoal();
@@ -863,19 +864,58 @@
 
       // Safety fallback respawn if ever outside bounds (never lose placed blocks!)
       if (p.y > this.level.killY) {
-        p.x = this.respawnPoint.x;
-        p.y = this.respawnPoint.y;
-        p.vx = 0;
-        p.vy = 0;
-        if (this.carriedBlock && typeof this.carriedBlock.homeX === 'number') {
-          this.carriedBlock.x = this.carriedBlock.homeX;
-          this.carriedBlock.y = this.carriedBlock.homeY;
-          this.carriedBlock = null;
-        }
-        this.audio.playSoftReset();
+        this._respawnPlayer();
       }
 
       this._updateScarf(dt);
+    }
+
+    _respawnPlayer() {
+      const p = this.player;
+      p.x = this.respawnPoint.x;
+      p.y = this.respawnPoint.y;
+      p.vx = 0;
+      p.vy = 0;
+      if (this.carriedBlock && typeof this.carriedBlock.homeX === 'number') {
+        this.carriedBlock.x = this.carriedBlock.homeX;
+        this.carriedBlock.y = this.carriedBlock.homeY;
+        this.carriedBlock = null;
+      }
+      this.audio.playSoftReset();
+    }
+
+    _updateThermalCracks(dt) {
+      const cracks = this.level.thermalCracks;
+      if (!cracks || !cracks.length) return;
+      const p = this.player;
+      for (const c of cracks) {
+        if (c.cyclePeriod) {
+          c.timer = ((c.timer || 0) + dt) % c.cyclePeriod;
+          const activeDur = c.activeDuration || c.cyclePeriod * 0.45;
+          const warnDur = c.warningDuration || 1.2;
+          const t = (c.timer + (c.phaseOffset || 0)) % c.cyclePeriod;
+          if (t < activeDur) {
+            c.state = 'active';
+          } else if (t > c.cyclePeriod - warnDur) {
+            c.state = 'warning';
+          } else {
+            c.state = 'cool';
+          }
+        } else {
+          c.state = c.state || 'active';
+        }
+
+        if (c.state === 'active') {
+          const hitX = p.x + 4 < c.x + c.w - 4 && p.x + p.w - 4 > c.x + 4;
+          const hitY = p.y + p.h > c.y - 3 && p.y < c.y + (c.h || 16);
+          if (hitX && hitY) {
+            this._spawnBurst(p.x + p.w / 2, p.y + p.h, 22, '#ff7b3b');
+            this.camera.shake = Math.max(this.camera.shake, 8);
+            this._respawnPlayer();
+            return;
+          }
+        }
+      }
     }
 
     _updateScarf(dt) {

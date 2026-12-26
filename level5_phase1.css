@@ -1,0 +1,79 @@
+/* Level 5 · Phase 1 — First Thermal Cracks (Molten Ember & Charred Basalt Theme) */
+.l5-phase-1 {
+  --phase-accent: #ff6d3b;
+  --phase-accent-deep: #9e2918;
+  --phase-sky: #f0955a;
+  --phase-gold: #ffd47a;
+  --phase-glow: rgba(255, 109, 59, 0.44);
+  --phase-hud-bg: rgba(28, 16, 15, 0.84);
+}
+
+.l5-phase-1 .hud-badge,
+.l5-phase-1 .hud-shards,
+.l5-phase-1 .hud-hazard-pill,
+.l5-phase-1 .hud-progress-wrap,
+.l5-phase-1 .phase-tabs,
+.l5-phase-1 .icon-btn,
+.l5-phase-1 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 55%, transparent);
+}
+
+.l5-phase-1 .hud-hazard-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--phase-accent) 55%, transparent);
+  backdrop-filter: blur(8px);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--phase-gold);
+}
+
+.l5-phase-1 .ember-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #ffb85c, #b82d18);
+  color: #210a05;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l5-phase-1 .hud-eyebrow,
+.l5-phase-1 .title-kicker,
+.l5-phase-1 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l5-phase-1 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(42, 22, 20, 0.94), rgba(18, 9, 8, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 62%, transparent);
+  box-shadow: 0 24px 66px rgba(10, 4, 4, 0.76), 0 0 48px var(--phase-glow), inset 0 1px 0 rgba(255, 212, 164, 0.16);
+}
+
+.l5-phase-1 .btn-primary,
+.l5-phase-1 .phase-tab.active {
+  background: linear-gradient(180deg, #ff7842, #a82d18);
+  border-color: rgba(255, 224, 180, 0.6);
+  color: #fff6ec;
+  box-shadow: 0 8px 24px rgba(255, 109, 59, 0.38);
+}
+
+.l5-phase-1 .btn-primary:hover {
+  background: linear-gradient(180deg, #ff8f5c, #be361f);
+}
+
+.l5-phase-1 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent-deep), var(--phase-accent), var(--phase-gold));
+}
+
+.l5-phase-1 .sun-emblem {
+  stroke: var(--phase-gold);
+}
