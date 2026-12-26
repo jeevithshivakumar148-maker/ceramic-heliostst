@@ -3,12 +3,12 @@
   window.CH.bootPhasePage({
     phase: 3,
     name: 'Level 7 Phase 3 — Changing Reflection Angles',
-    nextPage: 'index.html',
+    nextPage: 'level7_phase4.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel7Phase3();
     },
     onNavigate: function (targetPhase) {
-      if (targetPhase >= 1 && targetPhase <= 3) {
+      if (targetPhase >= 1 && targetPhase <= 4) {
         window.location.href = `level7_phase${targetPhase}.html?autoplay=1`;
       } else {
         window.location.href = 'index.html';

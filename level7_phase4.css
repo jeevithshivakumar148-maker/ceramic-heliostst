@@ -1,0 +1,71 @@
+/* Level 7 · Phase 4 — Multiple Sunlight Routes (Emerald-Teal & Solar Bronze Theme) */
+.l7-phase-4 {
+  --phase-accent: #42c99e;
+  --phase-accent-deep: #1b6b54;
+  --phase-sky: #70d8f0;
+  --phase-gold: #ffe08a;
+  --phase-glow: rgba(66, 201, 158, 0.42);
+  --phase-hud-bg: rgba(16, 26, 24, 0.85);
+}
+
+.l7-phase-4 .hud-badge,
+.l7-phase-4 .hud-shards,
+.l7-phase-4 .hud-seals,
+.l7-phase-4 .hud-collector,
+.l7-phase-4 .hud-progress-wrap,
+.l7-phase-4 .phase-tabs,
+.l7-phase-4 .icon-btn,
+.l7-phase-4 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 55%, transparent);
+}
+
+.l7-phase-4 .quad-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #9cf0d2, #1b6b54);
+  color: #0b1f18;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.l7-phase-4 .hud-eyebrow,
+.l7-phase-4 .title-kicker,
+.l7-phase-4 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l7-phase-4 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(20, 36, 32, 0.94), rgba(10, 18, 16, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 60%, transparent);
+  box-shadow: 0 24px 66px rgba(4, 10, 8, 0.76), 0 0 48px var(--phase-glow), inset 0 1px 0 rgba(190, 248, 230, 0.16);
+}
+
+.l7-phase-4 .btn-primary,
+.l7-phase-4 .phase-tab.active {
+  background: linear-gradient(180deg, #42c99e, #1b6b54);
+  border-color: rgba(206, 252, 238, 0.6);
+  color: #f4fffb;
+  box-shadow: 0 8px 24px rgba(66, 201, 158, 0.38);
+}
+
+.l7-phase-4 .btn-primary:hover {
+  background: linear-gradient(180deg, #5ae0b5, #238266);
+}
+
+.l7-phase-4 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-sky), var(--phase-accent), var(--phase-gold));
+}
+
+.l7-phase-4 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l7-phase-4 .mirror-dial {
+  border-color: rgba(66, 201, 158, 0.68);
+  box-shadow: 0 12px 32px rgba(4, 10, 8, 0.56), 0 0 24px rgba(66, 201, 158, 0.28);
+}
