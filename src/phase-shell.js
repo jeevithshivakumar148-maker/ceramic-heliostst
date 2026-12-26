@@ -32,6 +32,24 @@
     const touchInteract = el('touch-interact');
     const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 
+    const STORAGE_KEY = 'ch_campaign_v1';
+    const currentHref = (window.location.pathname.split('/').pop() || 'phase1.html');
+    const loadProgress = () => {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+      } catch (_) {
+        return {};
+      }
+    };
+    const saveProgress = (patch) => {
+      try {
+        const cur = loadProgress();
+        const completed = Object.assign({}, cur.completed || {}, patch.completed || {});
+        const next = Object.assign({}, cur, patch, { completed });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch (_) {}
+    };
+
     const ui = {
       syncMode(mode) {
         const inPlay = mode !== 'title';
@@ -121,6 +139,12 @@
         if (typeof config.applyCompleteStats === 'function') {
           config.applyCompleteStats(stats, el);
         }
+        const donePatch = { completed: { [currentHref]: true } };
+        if (config.nextPage && config.nextPage !== 'index.html') {
+          donePatch.lastPage = config.nextPage.split('?')[0];
+          donePatch.lastLabel = (el('btn-next-phase') && el('btn-next-phase').textContent) || 'Continue Adventure';
+        }
+        saveProgress(donePatch);
       },
     };
 
@@ -150,6 +174,27 @@
     onClick('btn-replay', () => game.restartPhase());
     onClick('btn-next-phase', () => {
       window.location.href = config.nextPage;
+    });
+
+    saveProgress({ lastPage: currentHref, lastLabel: config.name || currentHref });
+
+    // Unlock Web Audio cleanly on first interaction when entering via ?autoplay=1
+    if (autoPlay && game.audio && typeof game.audio._ensureCtx === 'function') {
+      const unlockAudio = () => {
+        try { game.audio._ensureCtx(); } catch (_) {}
+        window.removeEventListener('keydown', unlockAudio);
+        window.removeEventListener('pointerdown', unlockAudio);
+      };
+      window.addEventListener('keydown', unlockAudio, { once: true });
+      window.addEventListener('pointerdown', unlockAudio, { once: true });
+    }
+
+    // Allow pressing Enter on the completion overlay to advance seamlessly
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && completeOverlay && !completeOverlay.classList.contains('hidden')) {
+        e.preventDefault();
+        window.location.href = config.nextPage;
+      }
     });
 
     // Touch bindings

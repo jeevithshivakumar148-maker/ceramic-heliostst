@@ -3,7 +3,7 @@
   window.CH.bootPhasePage({
     phase: 6,
     name: 'Level 8 Phase 6 — The Ancient Kiln Network',
-    nextPage: 'index.html',
+    nextPage: 'level9_phase1.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel8Phase6();
     },

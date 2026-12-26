@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ceramic Heliostat — Level 1 &amp; Level 2 Hub</title>
+  <title>Ceramic Heliostat — Levels 1–10 Campaign Hub</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="hub-body">
@@ -19,7 +19,12 @@
       </div>
       <p class="title-kicker">Ancient Solar Puzzle Platformer</p>
       <h1 class="game-title">Ceramic Heliostat</h1>
-      <p class="hub-subtitle">Select any phase to play — each phase runs in its own standalone HTML, CSS, and JS files.</p>
+      <p class="hub-subtitle">Play seamlessly from Level 1 to Level 10 phase by phase, or jump directly to any chamber below.</p>
+      <div class="hub-campaign-bar">
+        <a id="btn-play-campaign" class="btn-primary" href="phase1.html">Start Level 1 → Level 10</a>
+        <a id="btn-continue-campaign" class="btn-secondary hidden" href="phase1.html?autoplay=1">Continue</a>
+        <span id="hub-campaign-count" class="hub-campaign-count">0 / 60 Phases Completed</span>
+      </div>
     </header>
 
     <div class="hub-section-head">
@@ -490,5 +495,30 @@
       </a>
     </section>
   </main>
+  <script>
+    (function () {
+      try {
+        const data = JSON.parse(localStorage.getItem('ch_campaign_v1') || '{}') || {};
+        const completed = data.completed || {};
+        const cards = document.querySelectorAll('.phase-card[href]');
+        let doneCount = 0;
+        cards.forEach((card) => {
+          const href = (card.getAttribute('href') || '').split('?')[0];
+          if (completed[href]) {
+            doneCount++;
+            card.classList.add('is-completed');
+          }
+        });
+        const countEl = document.getElementById('hub-campaign-count');
+        if (countEl) countEl.textContent = `${doneCount} / ${cards.length} Phases Completed`;
+        const contBtn = document.getElementById('btn-continue-campaign');
+        if (contBtn && data.lastPage && data.lastPage !== 'index.html') {
+          contBtn.href = `${data.lastPage}?autoplay=1`;
+          contBtn.textContent = data.lastLabel ? `Continue: ${data.lastLabel}` : 'Continue Adventure';
+          contBtn.classList.remove('hidden');
+        }
+      } catch (_) {}
+    })();
+  </script>
 </body>
 </html>

@@ -3,7 +3,7 @@
   window.CH.bootPhasePage({
     phase: 6,
     name: 'Level 9 Phase 6 — The Master Kiln Trial',
-    nextPage: 'index.html',
+    nextPage: 'level10_phase1.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel9Phase6();
     },

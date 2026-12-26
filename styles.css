@@ -920,6 +920,45 @@ a.hub-back-btn {
 .card-l10-5 { --card-accent: #ffe08a; --card-glow: rgba(255, 224, 138, 0.52); }
 .card-l10-6 { --card-accent: #ffe694; --card-glow: rgba(255, 230, 148, 0.56); }
 
+.hub-campaign-bar {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.hub-campaign-count {
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffe4a1;
+  background: rgba(24, 18, 12, 0.72);
+  border: 1px solid rgba(255, 214, 132, 0.28);
+}
+
+.phase-card.is-completed {
+  border-color: rgba(114, 224, 166, 0.58);
+}
+
+.phase-card.is-completed::after {
+  content: '✓ Completed';
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #0b2418;
+  background: #72e0a6;
+}
+
 @media (max-width: 640px) {
   .hud {
     padding: 12px 12px;
