@@ -1,0 +1,66 @@
+/* Level 5 · Phase 4 — Safe Bridge Construction (Violet-Polarity & Ember-Gold Theme) */
+.l5-phase-4 {
+  --phase-accent: #a674f0;
+  --phase-accent-deep: #5c329c;
+  --phase-sky: #ff8e5c;
+  --phase-gold: #ffe08a;
+  --phase-glow: rgba(166, 116, 240, 0.42);
+  --phase-hud-bg: rgba(24, 18, 32, 0.84);
+}
+
+.l5-phase-4 .hud-badge,
+.l5-phase-4 .hud-shards,
+.l5-phase-4 .hud-seals,
+.l5-phase-4 .hud-progress-wrap,
+.l5-phase-4 .phase-tabs,
+.l5-phase-4 .icon-btn,
+.l5-phase-4 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 55%, transparent);
+}
+
+.l5-phase-4 .bridge-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #52a6f5, #ff6b52);
+  color: #fffaf2;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l5-phase-4 .hud-eyebrow,
+.l5-phase-4 .title-kicker,
+.l5-phase-4 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l5-phase-4 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(32, 22, 44, 0.94), rgba(14, 10, 20, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 60%, transparent);
+  box-shadow: 0 24px 66px rgba(8, 5, 14, 0.76), 0 0 48px var(--phase-glow), inset 0 1px 0 rgba(220, 202, 255, 0.16);
+}
+
+.l5-phase-4 .btn-primary,
+.l5-phase-4 .phase-tab.active {
+  background: linear-gradient(180deg, #a674f0, #5c329c);
+  border-color: rgba(232, 218, 255, 0.6);
+  color: #fbf8ff;
+  box-shadow: 0 8px 24px rgba(166, 116, 240, 0.38);
+}
+
+.l5-phase-4 .btn-primary:hover {
+  background: linear-gradient(180deg, #b88bff, #6c3cb4);
+}
+
+.l5-phase-4 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent), var(--phase-sky), var(--phase-gold));
+}
+
+.l5-phase-4 .sun-emblem {
+  stroke: var(--phase-gold);
+}
