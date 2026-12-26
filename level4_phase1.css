@@ -1,0 +1,71 @@
+/* Level 4 · Phase 1 — Morning Sunlight (Rose-Gold Dawn & Soft Indigo Theme) */
+.l4-phase-1 {
+  --phase-accent: #f2a274;
+  --phase-rose: #d46d74;
+  --phase-gold: #ffe09a;
+  --phase-glow: rgba(242, 162, 116, 0.42);
+  --phase-hud-bg: rgba(34, 20, 26, 0.8);
+}
+
+.l4-phase-1 .hud-badge,
+.l4-phase-1 .hud-shards,
+.l4-phase-1 .hud-seals,
+.l4-phase-1 .hud-collector,
+.l4-phase-1 .hud-progress-wrap,
+.l4-phase-1 .phase-tabs,
+.l4-phase-1 .icon-btn,
+.l4-phase-1 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 52%, transparent);
+}
+
+.l4-phase-1 .dawn-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #ffe09a, #d46d74);
+  color: #261418;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l4-phase-1 .hud-eyebrow,
+.l4-phase-1 .title-kicker,
+.l4-phase-1 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l4-phase-1 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(52, 30, 38, 0.93), rgba(24, 14, 20, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 58%, transparent);
+  box-shadow: 0 24px 66px rgba(12, 4, 8, 0.72), 0 0 46px var(--phase-glow), inset 0 1px 0 rgba(255, 224, 202, 0.18);
+}
+
+.l4-phase-1 .btn-primary,
+.l4-phase-1 .phase-tab.active {
+  background: linear-gradient(180deg, #f2a274, #b54c54);
+  border-color: rgba(255, 232, 212, 0.6);
+  color: #fff9f5;
+  box-shadow: 0 8px 24px rgba(212, 109, 116, 0.4);
+}
+
+.l4-phase-1 .btn-primary:hover {
+  background: linear-gradient(180deg, #fcb588, #c75b63);
+}
+
+.l4-phase-1 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-rose), var(--phase-accent), var(--phase-gold));
+}
+
+.l4-phase-1 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l4-phase-1 .mirror-dial {
+  border-color: rgba(242, 162, 116, 0.68);
+  box-shadow: 0 12px 32px rgba(12, 4, 8, 0.56), 0 0 24px rgba(242, 162, 116, 0.25);
+}

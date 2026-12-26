@@ -1568,11 +1568,16 @@
       let focusX = this.player.x + this.player.w / 2 + this.player.facing * 70;
       let focusY = this.player.y - 36;
 
-      // In Phase 2/3/6/L2 while rotating a mirror, shift sightline eastward toward the next target!
+      // In Phase 2/3/6/L2/L4 while rotating a mirror, shift sightline toward the target!
       if (this.activeMirror) {
-        const wideLook = this.phase === 3 || this.phase === 6 || (this.level && this.level.wideMirrorLook);
-        focusX = this.activeMirror.x + (wideLook ? 290 : 210);
-        focusY = wideLook ? 355 : 390;
+        if (this.activeMirror.lookLeft) {
+          focusX = this.activeMirror.x - 280;
+          focusY = 345;
+        } else {
+          const wideLook = this.phase === 3 || this.phase === 6 || (this.level && this.level.wideMirrorLook);
+          focusX = this.activeMirror.x + (wideLook ? 290 : 210);
+          focusY = wideLook ? 355 : 390;
+        }
       } else if (this.mode === 'title' && this.phase === 1) {
         focusX = 520 + Math.sin(this.elapsed * 0.25) * 140;
       }

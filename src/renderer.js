@@ -71,7 +71,7 @@
       const worldViewH = this.viewH / scale;
 
       // 1. Exterior sky + distant canyon ruins seen through tall workshop arches
-      this._drawBackdrop(ctx, camera, time, worldViewW, worldViewH);
+      this._drawBackdrop(ctx, camera, time, worldViewW, worldViewH, level);
 
       // Transform into world camera coordinates
       ctx.save();
@@ -167,26 +167,43 @@
       ctx.restore();
     }
 
-    _drawBackdrop(ctx, camera, time) {
+    _drawBackdrop(ctx, camera, time, worldViewW, worldViewH, level) {
       const w = this.viewW;
       const h = this.viewH;
+      const sunTheme = (level && level.sunTheme) || 'default';
 
-      // Warm desert sky fading into cool shadowy workshop recess
+      // Sky gradient shifts beautifully for Moving Sun Chambers (Morning / Noon / Evening)!
       const sky = ctx.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, '#4f6d82');
-      sky.addColorStop(0.28, '#9b8e78');
-      sky.addColorStop(0.58, '#d4a66a');
-      sky.addColorStop(0.84, '#593b2d');
-      sky.addColorStop(1, '#241714');
+      if (sunTheme === 'morning') {
+        sky.addColorStop(0, '#495a84');
+        sky.addColorStop(0.28, '#ba7c79');
+        sky.addColorStop(0.56, '#f4ba7c');
+        sky.addColorStop(0.84, '#6d3f31');
+        sky.addColorStop(1, '#261513');
+      } else if (sunTheme === 'evening') {
+        sky.addColorStop(0, '#2a2244');
+        sky.addColorStop(0.32, '#8b3e4c');
+        sky.addColorStop(0.62, '#df7941');
+        sky.addColorStop(0.86, '#4d2620');
+        sky.addColorStop(1, '#1a0e0e');
+      } else {
+        sky.addColorStop(0, '#4f6d82');
+        sky.addColorStop(0.28, '#9b8e78');
+        sky.addColorStop(0.58, '#d4a66a');
+        sky.addColorStop(0.84, '#593b2d');
+        sky.addColorStop(1, '#241714');
+      }
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, w, h);
 
-      // Soft sun disc glowing outside the ruined arches
-      const sunX = w * 0.62 - camera.x * 0.04;
-      const sunY = h * 0.24;
-      const sunGrad = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 240);
-      sunGrad.addColorStop(0, 'rgba(255, 244, 206, 0.85)');
-      sunGrad.addColorStop(0.25, 'rgba(247, 211, 134, 0.35)');
+      // Soft sun disc positioned low-east for morning, high-center for noon, low-west for evening
+      const baseSunX = sunTheme === 'morning' ? 0.84 : (sunTheme === 'evening' ? 0.16 : 0.62);
+      const baseSunY = sunTheme === 'morning' ? 0.34 : (sunTheme === 'evening' ? 0.38 : 0.24);
+      const sunX = w * baseSunX - camera.x * 0.03;
+      const sunY = h * baseSunY;
+      const sunGrad = ctx.createRadialGradient(sunX, sunY, 14, sunX, sunY, 260);
+      sunGrad.addColorStop(0, 'rgba(255, 244, 206, 0.92)');
+      sunGrad.addColorStop(0.28, sunTheme === 'morning' ? 'rgba(255, 198, 128, 0.44)' : 'rgba(247, 211, 134, 0.35)');
       sunGrad.addColorStop(1, 'rgba(247, 211, 134, 0)');
       ctx.fillStyle = sunGrad;
       ctx.fillRect(0, 0, w, h);
@@ -254,6 +271,39 @@
         ctx.strokeStyle = '#9f7845';
         ctx.lineWidth = 4;
         ctx.strokeRect(ox - 36, 114, 72, 20);
+      }
+
+      // Directional bronze sun-aperture windows (Eastern Morning / Western Evening shafts!)
+      if (Array.isArray(level.sunWindows)) {
+        for (const win of level.sunWindows) {
+          ctx.save();
+          const wg = ctx.createRadialGradient(win.x, win.y, 8, win.x, win.y, 88);
+          wg.addColorStop(0, 'rgba(255, 246, 206, 0.96)');
+          wg.addColorStop(0.45, 'rgba(255, 198, 118, 0.45)');
+          wg.addColorStop(1, 'rgba(255, 168, 86, 0)');
+          ctx.fillStyle = wg;
+          ctx.beginPath();
+          ctx.arc(win.x, win.y, 88, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#fff4cf';
+          ctx.beginPath();
+          ctx.ellipse(win.x, win.y, win.rx || 26, win.ry || 44, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#b4874b';
+          ctx.lineWidth = 7;
+          ctx.stroke();
+          // Decorative brass lattice crosshair
+          ctx.strokeStyle = '#755233';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(win.x - (win.rx || 26), win.y);
+          ctx.lineTo(win.x + (win.rx || 26), win.y);
+          ctx.moveTo(win.x, win.y - (win.ry || 44));
+          ctx.lineTo(win.x, win.y + (win.ry || 44));
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
       // Main recessed workshop wall with tall open sunlit arched windows

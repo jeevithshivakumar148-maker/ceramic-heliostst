@@ -3,7 +3,7 @@
   window.CH.bootPhasePage({
     phase: 6,
     name: 'Level 3 Phase 6 — The Polarity Chamber',
-    nextPage: 'index.html',
+    nextPage: 'level4_phase1.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel3Phase6();
     },
