@@ -1134,7 +1134,10 @@
             }
             continue;
           }
-          if (r.litThisFrame) {
+          const inSunStage =
+            typeof r.minSunU !== 'number' ||
+            (this.sunProgress >= r.minSunU && this.sunProgress <= r.maxSunU);
+          if (r.litThisFrame && inSunStage) {
             r.charge = Math.min(1, r.charge + dt / r.chargeTime);
             anyCharging = true;
             chargingMax = Math.max(chargingMax, r.charge);

@@ -1556,6 +1556,14 @@
         ctx.stroke();
       }
 
+      if (r.stageLabel) {
+        ctx.font = '700 10px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = r.active ? '#fff4c8' : (isLit ? '#ffd87a' : 'rgba(245, 234, 214, 0.72)');
+        ctx.fillText(r.stageLabel, r.x, r.y - r.radius - 26);
+      }
+
       ctx.restore();
     }
 
