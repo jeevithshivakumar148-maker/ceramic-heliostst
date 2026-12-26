@@ -911,6 +911,7 @@ a.hub-back-btn {
 .card-l9-2 { --card-accent: #7ea6f8; --card-glow: rgba(126, 166, 248, 0.44); }
 .card-l9-3 { --card-accent: #42c99e; --card-glow: rgba(66, 201, 158, 0.44); }
 .card-l9-4 { --card-accent: #ff5c39; --card-glow: rgba(255, 92, 57, 0.45); }
+.card-l9-5 { --card-accent: #f5c44e; --card-glow: rgba(245, 196, 78, 0.46); }
 
 @media (max-width: 640px) {
   .hud {
