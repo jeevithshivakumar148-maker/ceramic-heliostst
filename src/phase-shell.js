@@ -63,6 +63,11 @@
           progressFill.style.width = `${pct}%`;
           progressMarker.style.left = `${pct}%`;
         }
+        const sunLabel = el('hud-sun-phase');
+        if (sunLabel && typeof data.sunProgress === 'number') {
+          const u = data.sunProgress;
+          sunLabel.textContent = u < 0.32 ? 'Dawn' : (u < 0.68 ? 'Noon' : 'Dusk');
+        }
       },
 
       setMuted(muted) {

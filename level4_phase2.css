@@ -1,0 +1,72 @@
+/* Level 4 · Phase 2 — Changing Sun Position (Meridian Gold & Sky-Ochre Theme) */
+.l4-phase-2 {
+  --phase-accent: #f0be4f;
+  --phase-accent-deep: #b86c22;
+  --phase-sky: #6ea6cf;
+  --phase-gold: #ffe599;
+  --phase-glow: rgba(240, 190, 79, 0.42);
+  --phase-hud-bg: rgba(26, 24, 30, 0.8);
+}
+
+.l4-phase-2 .hud-badge,
+.l4-phase-2 .hud-shards,
+.l4-phase-2 .hud-seals,
+.l4-phase-2 .hud-collector,
+.l4-phase-2 .hud-progress-wrap,
+.l4-phase-2 .phase-tabs,
+.l4-phase-2 .icon-btn,
+.l4-phase-2 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 52%, transparent);
+}
+
+.l4-phase-2 .dawn-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #ffe599, #d47b2a);
+  color: #24160b;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l4-phase-2 .hud-eyebrow,
+.l4-phase-2 .title-kicker,
+.l4-phase-2 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l4-phase-2 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(40, 34, 34, 0.94), rgba(18, 16, 20, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 58%, transparent);
+  box-shadow: 0 24px 66px rgba(8, 6, 8, 0.72), 0 0 46px var(--phase-glow), inset 0 1px 0 rgba(255, 236, 194, 0.18);
+}
+
+.l4-phase-2 .btn-primary,
+.l4-phase-2 .phase-tab.active {
+  background: linear-gradient(180deg, #f0be4f, #b06218);
+  border-color: rgba(255, 240, 198, 0.6);
+  color: #211408;
+  box-shadow: 0 8px 24px rgba(240, 190, 79, 0.38);
+}
+
+.l4-phase-2 .btn-primary:hover {
+  background: linear-gradient(180deg, #ffd069, #c47020);
+}
+
+.l4-phase-2 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-sky), var(--phase-accent), var(--phase-gold));
+}
+
+.l4-phase-2 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l4-phase-2 .mirror-dial {
+  border-color: rgba(240, 190, 79, 0.68);
+  box-shadow: 0 12px 32px rgba(8, 6, 8, 0.56), 0 0 24px rgba(240, 190, 79, 0.26);
+}

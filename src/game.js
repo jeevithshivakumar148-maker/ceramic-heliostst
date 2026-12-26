@@ -78,6 +78,8 @@
       this.polarityConnectionsMade = 0;
       this.bridgesBuilt = 0;
       this.kilnAwakened = false;
+      this.sunTimer = 0;
+      this.sunProgress = 0.5;
       this.nearbyTablet = null;
       this.nearbyMirror = null;
       this.activeMirror = null;
@@ -132,6 +134,8 @@
       this.polarityConnectionsMade = 0;
       this.bridgesBuilt = 0;
       this.kilnAwakened = false;
+      this.sunTimer = 0;
+      this.sunProgress = 0;
       this.nearbyTablet = null;
       this.nearbyMirror = null;
       this.activeMirror = null;
@@ -571,6 +575,9 @@
       }
 
       // Always simulate live sunlight beams & polarity arcs (even on title screen for living beauty!)
+      if (this.level.movingSun) {
+        this._updateMovingSun(this.mode === 'playing' ? dt : dt * 0.35);
+      }
       if (this.level.mirrors) {
         this._updateBeams(dt);
       }
@@ -919,6 +926,34 @@
         const target = d.open ? 1 : 0;
         d.openAmount += (target - d.openAmount) * Math.min(1, dt * 2.4);
         d.y = d.closedY + (d.openY - d.closedY) * d.openAmount;
+      }
+    }
+
+    _updateMovingSun(dt) {
+      const ms = this.level.movingSun;
+      if (!ms) return;
+      this.sunTimer += dt;
+      const cycle = ms.period || 28;
+      const u = 0.5 - 0.5 * Math.cos((this.sunTimer / cycle) * Math.PI * 2);
+      this.sunProgress = u;
+
+      const ang = ms.startAngle + (ms.endAngle - ms.startAngle) * u;
+      const sx = ms.centerX + Math.cos(ang) * ms.radiusX;
+      const sy = ms.centerY + Math.sin(ang) * ms.radiusY;
+
+      const mirror = (this.level.mirrors || []).find((m) => m.id === ms.mirrorId);
+      if (mirror) {
+        mirror.sourceX = sx;
+        mirror.sourceY = sy;
+        const dx = mirror.x - sx;
+        const dy = (mirror.y - 3) - sy;
+        const len = Math.hypot(dx, dy) || 1;
+        mirror.incomingDir = { x: dx / len, y: dy / len };
+      }
+
+      if (ms.syncWindow && Array.isArray(this.level.sunWindows) && this.level.sunWindows[0]) {
+        this.level.sunWindows[0].x = sx;
+        this.level.sunWindows[0].y = sy;
       }
     }
 
@@ -1658,6 +1693,7 @@
         jumps: this.jumps,
         mirrorTurns: this.mirrorTurns,
         kilnAwakened: this.kilnAwakened,
+        sunProgress: this.sunProgress,
       });
     }
 
@@ -1742,6 +1778,7 @@
         totalSeals: sealMax,
         collectorCharge,
         progress,
+        sunProgress: this.sunProgress,
       });
     }
 

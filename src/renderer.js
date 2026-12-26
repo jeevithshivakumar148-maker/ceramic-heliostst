@@ -71,7 +71,7 @@
       const worldViewH = this.viewH / scale;
 
       // 1. Exterior sky + distant canyon ruins seen through tall workshop arches
-      this._drawBackdrop(ctx, camera, time, worldViewW, worldViewH, level);
+      this._drawBackdrop(ctx, camera, time, worldViewW, worldViewH, level, state.sunProgress);
 
       // Transform into world camera coordinates
       ctx.save();
@@ -167,14 +167,28 @@
       ctx.restore();
     }
 
-    _drawBackdrop(ctx, camera, time, worldViewW, worldViewH, level) {
+    _drawBackdrop(ctx, camera, time, worldViewW, worldViewH, level, sunProgress) {
       const w = this.viewW;
       const h = this.viewH;
       const sunTheme = (level && level.sunTheme) || 'default';
+      const u = typeof sunProgress === 'number' ? Math.max(0, Math.min(1, sunProgress)) : 0.5;
 
-      // Sky gradient shifts beautifully for Moving Sun Chambers (Morning / Noon / Evening)!
+      // Sky gradient shifts beautifully for Moving Sun Chambers (Morning / Noon / Evening / Dynamic)!
       const sky = ctx.createLinearGradient(0, 0, 0, h);
-      if (sunTheme === 'morning') {
+      if (sunTheme === 'moving') {
+        // Interpolate live sky tones smoothly as the sun glides east (0) -> noon (0.5) -> west (1)!
+        const topR = Math.round(73 + (1 - Math.abs(u - 0.5) * 2) * 18);
+        const topG = Math.round(84 + (1 - Math.abs(u - 0.5) * 2) * 32);
+        const topB = Math.round(134 - u * 26);
+        const midR = Math.round(188 + (1 - Math.abs(u - 0.5) * 2) * 24);
+        const midG = Math.round(124 + (1 - Math.abs(u - 0.5) * 2) * 46 - u * 18);
+        const midB = Math.round(118 - Math.abs(u - 0.5) * 24);
+        sky.addColorStop(0, `rgb(${topR},${topG},${topB})`);
+        sky.addColorStop(0.32, `rgb(${midR},${midG},${midB})`);
+        sky.addColorStop(0.62, '#e8a866');
+        sky.addColorStop(0.86, '#5c3329');
+        sky.addColorStop(1, '#201312');
+      } else if (sunTheme === 'morning') {
         sky.addColorStop(0, '#495a84');
         sky.addColorStop(0.28, '#ba7c79');
         sky.addColorStop(0.56, '#f4ba7c');
@@ -196,9 +210,13 @@
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, w, h);
 
-      // Soft sun disc positioned low-east for morning, high-center for noon, low-west for evening
-      const baseSunX = sunTheme === 'morning' ? 0.84 : (sunTheme === 'evening' ? 0.16 : 0.62);
-      const baseSunY = sunTheme === 'morning' ? 0.34 : (sunTheme === 'evening' ? 0.38 : 0.24);
+      // Soft sun disc follows sun arc when sunTheme === 'moving'!
+      const baseSunX = sunTheme === 'moving'
+        ? (0.82 - u * 0.64)
+        : (sunTheme === 'morning' ? 0.84 : (sunTheme === 'evening' ? 0.16 : 0.62));
+      const baseSunY = sunTheme === 'moving'
+        ? (0.36 - Math.sin(u * Math.PI) * 0.16)
+        : (sunTheme === 'morning' ? 0.34 : (sunTheme === 'evening' ? 0.38 : 0.24));
       const sunX = w * baseSunX - camera.x * 0.03;
       const sunY = h * baseSunY;
       const sunGrad = ctx.createRadialGradient(sunX, sunY, 14, sunX, sunY, 260);
@@ -274,6 +292,18 @@
       }
 
       // Directional bronze sun-aperture windows (Eastern Morning / Western Evening shafts!)
+      if (level.movingSun) {
+        const ms = level.movingSun;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(247, 217, 150, 0.35)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ctx.ellipse(ms.centerX, ms.centerY, ms.radiusX, ms.radiusY, 0, ms.startAngle, ms.endAngle, true);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
       if (Array.isArray(level.sunWindows)) {
         for (const win of level.sunWindows) {
           ctx.save();
