@@ -1,0 +1,71 @@
+/* Level 10 · Phase 3 — The Final Bridge System (Azure-Gold Elevated Assembly Theme) */
+.l10-phase-3 {
+  --phase-accent: #52c4e8;
+  --phase-accent-deep: #155c78;
+  --phase-sky: #9ce6fa;
+  --phase-gold: #ffe08a;
+  --phase-glow: rgba(82, 196, 232, 0.46);
+  --phase-hud-bg: rgba(14, 22, 28, 0.88);
+}
+
+.l10-phase-3 .hud-badge,
+.l10-phase-3 .hud-shards,
+.l10-phase-3 .hud-seals,
+.l10-phase-3 .hud-collector,
+.l10-phase-3 .hud-progress-wrap,
+.l10-phase-3 .phase-tabs,
+.l10-phase-3 .icon-btn,
+.l10-phase-3 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 58%, transparent);
+}
+
+.l10-phase-3 .fin-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #52a6f5, #ffe08a, #ff6f4c);
+  color: #101822;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.l10-phase-3 .hud-eyebrow,
+.l10-phase-3 .title-kicker,
+.l10-phase-3 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l10-phase-3 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(16, 32, 44, 0.94), rgba(8, 14, 20, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 64%, transparent);
+  box-shadow: 0 24px 68px rgba(4, 12, 18, 0.8), 0 0 52px var(--phase-glow), inset 0 1px 0 rgba(196, 236, 255, 0.2);
+}
+
+.l10-phase-3 .btn-primary,
+.l10-phase-3 .phase-tab.active {
+  background: linear-gradient(180deg, #52c4e8, #196b88);
+  border-color: rgba(212, 244, 255, 0.64);
+  color: #f4fcff;
+  box-shadow: 0 8px 24px rgba(82, 196, 232, 0.42);
+}
+
+.l10-phase-3 .btn-primary:hover {
+  background: linear-gradient(180deg, #70d4f5, #2182a3);
+}
+
+.l10-phase-3 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-sky), var(--phase-accent), var(--phase-gold));
+}
+
+.l10-phase-3 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l10-phase-3 .mirror-dial {
+  border-color: rgba(82, 196, 232, 0.72);
+  box-shadow: 0 12px 32px rgba(4, 12, 18, 0.58), 0 0 26px rgba(82, 196, 232, 0.32);
+}
