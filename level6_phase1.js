@@ -3,12 +3,12 @@
   window.CH.bootPhasePage({
     phase: 1,
     name: 'Level 6 Phase 1 — Two Collector Discovery',
-    nextPage: 'index.html',
+    nextPage: 'level6_phase2.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel6Phase1();
     },
     onNavigate: function (targetPhase) {
-      if (targetPhase === 1) {
+      if (targetPhase === 1 || targetPhase === 2) {
         window.location.href = 'level6_phase1.html?autoplay=1';
       } else {
         window.location.href = 'index.html';
