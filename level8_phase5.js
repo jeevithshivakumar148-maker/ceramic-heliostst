@@ -3,12 +3,12 @@
   window.CH.bootPhasePage({
     phase: 5,
     name: 'Level 8 Phase 5 — The Combined Collector Puzzle',
-    nextPage: 'index.html',
+    nextPage: 'level8_phase6.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel8Phase5();
     },
     onNavigate: function (targetPhase) {
-      if (targetPhase >= 1 && targetPhase <= 5) {
+      if (targetPhase >= 1 && targetPhase <= 6) {
         window.location.href = `level8_phase${targetPhase}.html?autoplay=1`;
       } else {
         window.location.href = 'index.html';

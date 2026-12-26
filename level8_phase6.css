@@ -1,0 +1,71 @@
+/* Level 8 · Phase 6 — The Ancient Kiln Network (Grand Solar-Crimson Finale Theme) */
+.l8-phase-6 {
+  --phase-accent: #f2aa4c;
+  --phase-accent-deep: #9c2e14;
+  --phase-sky: #6ad3f5;
+  --phase-gold: #ffe799;
+  --phase-glow: rgba(242, 170, 76, 0.48);
+  --phase-hud-bg: rgba(20, 16, 22, 0.88);
+}
+
+.l8-phase-6 .hud-badge,
+.l8-phase-6 .hud-shards,
+.l8-phase-6 .hud-seals,
+.l8-phase-6 .hud-collector,
+.l8-phase-6 .hud-progress-wrap,
+.l8-phase-6 .phase-tabs,
+.l8-phase-6 .icon-btn,
+.l8-phase-6 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 58%, transparent);
+}
+
+.l8-phase-6 .net-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #6ad3f5, #f2aa4c, #ffe799);
+  color: #141218;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.l8-phase-6 .hud-eyebrow,
+.l8-phase-6 .title-kicker,
+.l8-phase-6 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l8-phase-6 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(36, 24, 30, 0.94), rgba(14, 10, 14, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 64%, transparent);
+  box-shadow: 0 24px 68px rgba(8, 4, 8, 0.8), 0 0 52px var(--phase-glow), inset 0 1px 0 rgba(255, 232, 188, 0.18);
+}
+
+.l8-phase-6 .btn-primary,
+.l8-phase-6 .phase-tab.active {
+  background: linear-gradient(180deg, #f2aa4c, #9c2e14);
+  border-color: rgba(255, 236, 194, 0.64);
+  color: #fffaf0;
+  box-shadow: 0 8px 24px rgba(242, 170, 76, 0.42);
+}
+
+.l8-phase-6 .btn-primary:hover {
+  background: linear-gradient(180deg, #ffbc60, #b6381a);
+}
+
+.l8-phase-6 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-sky), var(--phase-accent), var(--phase-gold));
+}
+
+.l8-phase-6 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l8-phase-6 .mirror-dial {
+  border-color: rgba(242, 170, 76, 0.72);
+  box-shadow: 0 12px 32px rgba(8, 4, 8, 0.58), 0 0 26px rgba(242, 170, 76, 0.32);
+}
