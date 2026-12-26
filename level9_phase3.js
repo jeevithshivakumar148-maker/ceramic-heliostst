@@ -3,12 +3,12 @@
   window.CH.bootPhasePage({
     phase: 3,
     name: 'Level 9 Phase 3 — The Bridge Architect',
-    nextPage: 'index.html',
+    nextPage: 'level9_phase4.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel9Phase3();
     },
     onNavigate: function (targetPhase) {
-      if (targetPhase >= 1 && targetPhase <= 3) {
+      if (targetPhase >= 1 && targetPhase <= 4) {
         window.location.href = `level9_phase${targetPhase}.html?autoplay=1`;
       } else {
         window.location.href = 'index.html';

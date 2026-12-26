@@ -1,0 +1,65 @@
+/* Level 9 · Phase 4 — The Thermal Maze (Magma-Crimson Thermal Theme) */
+.l9-phase-4 {
+  --phase-accent: #ff5c39;
+  --phase-accent-deep: #851b10;
+  --phase-sky: #ff9c54;
+  --phase-gold: #ffe08a;
+  --phase-glow: rgba(255, 92, 57, 0.45);
+  --phase-hud-bg: rgba(26, 14, 14, 0.86);
+}
+
+.l9-phase-4 .hud-badge,
+.l9-phase-4 .hud-shards,
+.l9-phase-4 .hud-seals,
+.l9-phase-4 .hud-progress-wrap,
+.l9-phase-4 .phase-tabs,
+.l9-phase-4 .icon-btn,
+.l9-phase-4 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 56%, transparent);
+}
+
+.l9-phase-4 .maze-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #ff5c39, #ffe08a);
+  color: #1c0c0a;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.l9-phase-4 .hud-eyebrow,
+.l9-phase-4 .title-kicker,
+.l9-phase-4 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l9-phase-4 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(40, 18, 18, 0.94), rgba(16, 8, 8, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 62%, transparent);
+  box-shadow: 0 24px 66px rgba(14, 4, 4, 0.78), 0 0 48px var(--phase-glow), inset 0 1px 0 rgba(255, 210, 188, 0.16);
+}
+
+.l9-phase-4 .btn-primary,
+.l9-phase-4 .phase-tab.active {
+  background: linear-gradient(180deg, #ff5c39, #962214);
+  border-color: rgba(255, 218, 198, 0.6);
+  color: #fff8f4;
+  box-shadow: 0 8px 24px rgba(255, 92, 57, 0.4);
+}
+
+.l9-phase-4 .btn-primary:hover {
+  background: linear-gradient(180deg, #ff7859, #b32b1a);
+}
+
+.l9-phase-4 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent), var(--phase-sky), var(--phase-gold));
+}
+
+.l9-phase-4 .sun-emblem {
+  stroke: var(--phase-gold);
+}
