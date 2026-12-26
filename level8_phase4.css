@@ -1,0 +1,66 @@
+/* Level 8 · Phase 4 — The Thermal Network (Amber-Violet & Molten Basalt Theme) */
+.l8-phase-4 {
+  --phase-accent: #f08a42;
+  --phase-accent-deep: #8f3418;
+  --phase-sky: #a674f0;
+  --phase-gold: #ffe08a;
+  --phase-glow: rgba(240, 138, 66, 0.44);
+  --phase-hud-bg: rgba(26, 16, 22, 0.86);
+}
+
+.l8-phase-4 .hud-badge,
+.l8-phase-4 .hud-shards,
+.l8-phase-4 .hud-seals,
+.l8-phase-4 .hud-progress-wrap,
+.l8-phase-4 .phase-tabs,
+.l8-phase-4 .icon-btn,
+.l8-phase-4 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 56%, transparent);
+}
+
+.l8-phase-4 .net-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #a674f0, #f08a42);
+  color: #fffaf2;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l8-phase-4 .hud-eyebrow,
+.l8-phase-4 .title-kicker,
+.l8-phase-4 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l8-phase-4 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(38, 22, 32, 0.94), rgba(16, 9, 14, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 62%, transparent);
+  box-shadow: 0 24px 66px rgba(10, 4, 8, 0.78), 0 0 48px var(--phase-glow), inset 0 1px 0 rgba(255, 222, 180, 0.16);
+}
+
+.l8-phase-4 .btn-primary,
+.l8-phase-4 .phase-tab.active {
+  background: linear-gradient(180deg, #f08a42, #8f3418);
+  border-color: rgba(255, 232, 188, 0.6);
+  color: #fff8ed;
+  box-shadow: 0 8px 24px rgba(240, 138, 66, 0.38);
+}
+
+.l8-phase-4 .btn-primary:hover {
+  background: linear-gradient(180deg, #ff9e58, #a84020);
+}
+
+.l8-phase-4 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-sky), var(--phase-accent), var(--phase-gold));
+}
+
+.l8-phase-4 .sun-emblem {
+  stroke: var(--phase-gold);
+}
