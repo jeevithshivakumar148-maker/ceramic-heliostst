@@ -1217,19 +1217,16 @@
           }
         }
 
-        // Continuously keep sustained Mirror Gate doors synced to live dual-collector illumination!
+        // Continuously keep sustained Mirror Gate doors synced to live dual-collector illumination & sockets!
         if (this.level.doors) {
           for (const door of this.level.doors) {
-            if (!door.requireSustained || !Array.isArray(door.requiresAllIds)) continue;
-            const allLit = door.requiresAllIds.every((id) => {
-              const target = receptors.find((x) => x.id === id);
-              return Boolean(target && target.active);
-            });
-            if (allLit && !door.open) {
+            if (!door.requireSustained) continue;
+            const allMet = this._doorRequirementsMet(door);
+            if (allMet && !door.open) {
               door.open = true;
               this.kilnAwakened = true;
               this.audio.playDoorOpen();
-            } else if (!allLit && door.open) {
+            } else if (!allMet && door.open) {
               door.open = false;
               this.kilnAwakened = false;
             }

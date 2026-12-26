@@ -1,0 +1,71 @@
+/* Level 6 · Phase 6 Finale — The Twin Kiln System (Imperial Gold & Sapphire-Ember Theme) */
+.l6-phase-6 {
+  --phase-accent: #f3c654;
+  --phase-accent-deep: #2b5fa8;
+  --phase-sky: #6cb8f0;
+  --phase-gold: #fff0a8;
+  --phase-glow: rgba(243, 198, 84, 0.46);
+  --phase-hud-bg: rgba(18, 20, 32, 0.85);
+}
+
+.l6-phase-6 .hud-badge,
+.l6-phase-6 .hud-shards,
+.l6-phase-6 .hud-seals,
+.l6-phase-6 .hud-collector,
+.l6-phase-6 .hud-progress-wrap,
+.l6-phase-6 .phase-tabs,
+.l6-phase-6 .icon-btn,
+.l6-phase-6 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 56%, transparent);
+}
+
+.l6-phase-6 .twin-kiln-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #fff0a8, #c48024);
+  color: #1f1305;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.l6-phase-6 .hud-eyebrow,
+.l6-phase-6 .title-kicker,
+.l6-phase-6 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l6-phase-6 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(28, 28, 44, 0.94), rgba(12, 12, 22, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 64%, transparent);
+  box-shadow: 0 24px 68px rgba(6, 6, 14, 0.78), 0 0 52px var(--phase-glow), inset 0 1px 0 rgba(255, 240, 188, 0.2);
+}
+
+.l6-phase-6 .btn-primary,
+.l6-phase-6 .phase-tab.active {
+  background: linear-gradient(180deg, #f3c654, #2b5fa8);
+  border-color: rgba(255, 244, 204, 0.65);
+  color: #fffaf0;
+  box-shadow: 0 8px 26px rgba(243, 198, 84, 0.4);
+}
+
+.l6-phase-6 .btn-primary:hover {
+  background: linear-gradient(180deg, #ffd46a, #3672c4);
+}
+
+.l6-phase-6 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent-deep), var(--phase-sky), var(--phase-gold));
+}
+
+.l6-phase-6 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l6-phase-6 .mirror-dial {
+  border-color: rgba(243, 198, 84, 0.72);
+  box-shadow: 0 12px 32px rgba(6, 6, 14, 0.58), 0 0 26px rgba(243, 198, 84, 0.3);
+}
