@@ -1060,7 +1060,7 @@
         m.isLit = m.receivesSunlight !== false;
       }
 
-      // Trace every primary sunlit mirror with recursive multi-bounce raycasting (up to 4 bounces)
+      // Trace every primary sunlit mirror with recursive multi-bounce raycasting (up to 8 bounces)
       for (const sourceMirror of mirrors) {
         if (sourceMirror.receivesSunlight === false) continue;
 
@@ -1080,7 +1080,7 @@
         let dy = sourceMirror.incomingDir.y;
         const visited = new Set([curMirror.id]);
 
-        for (let bounce = 0; bounce < 4; bounce++) {
+        for (let bounce = 0; bounce < 8; bounce++) {
           // True law of reflection off mirror normal n = (sin(a), -cos(a))
           const nx = Math.sin(curMirror.angle);
           const ny = -Math.cos(curMirror.angle);
