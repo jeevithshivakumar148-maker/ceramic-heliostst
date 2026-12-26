@@ -1,0 +1,84 @@
+/* Level 4 · Phase 5 — Sunlight Platform Route (Turquoise-Sandstone & Sunlit Amber Theme) */
+.l4-phase-5 {
+  --phase-accent: #48b8c9;
+  --phase-accent-deep: #24687a;
+  --phase-sky: #8ad6e2;
+  --phase-gold: #ffe08a;
+  --phase-glow: rgba(72, 184, 201, 0.4);
+  --phase-hud-bg: rgba(20, 26, 32, 0.82);
+}
+
+.l4-phase-5 .hud-badge,
+.l4-phase-5 .hud-shards,
+.l4-phase-5 .hud-seals,
+.l4-phase-5 .hud-collector,
+.l4-phase-5 .hud-progress-wrap,
+.l4-phase-5 .phase-tabs,
+.l4-phase-5 .icon-btn,
+.l4-phase-5 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 52%, transparent);
+}
+
+.l4-phase-5 .terrace-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #8ad6e2, #24687a);
+  color: #102026;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l4-phase-5 .sun-phase-chip {
+  margin-left: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(72, 184, 201, 0.22);
+  border: 1px solid rgba(138, 214, 226, 0.45);
+  color: #daf5fa;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.l4-phase-5 .hud-eyebrow,
+.l4-phase-5 .title-kicker,
+.l4-phase-5 .panel-eyebrow {
+  color: var(--phase-sky);
+}
+
+.l4-phase-5 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(24, 34, 42, 0.94), rgba(12, 18, 24, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 58%, transparent);
+  box-shadow: 0 24px 66px rgba(6, 10, 14, 0.72), 0 0 46px var(--phase-glow), inset 0 1px 0 rgba(190, 240, 248, 0.16);
+}
+
+.l4-phase-5 .btn-primary,
+.l4-phase-5 .phase-tab.active {
+  background: linear-gradient(180deg, #48b8c9, #24687a);
+  border-color: rgba(206, 246, 252, 0.6);
+  color: #0d1d22;
+  box-shadow: 0 8px 24px rgba(72, 184, 201, 0.36);
+}
+
+.l4-phase-5 .btn-primary:hover {
+  background: linear-gradient(180deg, #62cde0, #2c7d92);
+}
+
+.l4-phase-5 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent-deep), var(--phase-accent), var(--phase-gold));
+}
+
+.l4-phase-5 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l4-phase-5 .mirror-dial {
+  border-color: rgba(72, 184, 201, 0.68);
+  box-shadow: 0 12px 32px rgba(6, 10, 14, 0.56), 0 0 24px rgba(72, 184, 201, 0.28);
+}

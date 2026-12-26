@@ -3,12 +3,12 @@
   window.CH.bootPhasePage({
     phase: 4,
     name: 'Level 4 Phase 4 — Multiple Sun Paths',
-    nextPage: 'index.html',
+    nextPage: 'level4_phase5.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel4Phase4();
     },
     onNavigate: function (targetPhase) {
-      if (targetPhase >= 1 && targetPhase <= 4) {
+      if (targetPhase >= 1 && targetPhase <= 5) {
         window.location.href = `level4_phase${targetPhase}.html?autoplay=1`;
       } else {
         window.location.href = 'index.html';
