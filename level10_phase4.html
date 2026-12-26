@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ceramic Heliostat — Level 10 Phase 4: The Last Thermal Passage</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="level10_phase4.css" />
+</head>
+<body class="phase-body l10-phase-4">
+  <div id="game-shell">
+    <canvas id="game-canvas" aria-label="Ceramic Heliostat Level 10 Phase 4 canvas"></canvas>
+
+    <!-- Active HUD -->
+    <div id="hud" class="hud hidden" aria-hidden="true">
+      <div class="hud-left">
+        <a class="hub-back-btn" href="index.html" title="Back to Level Hub" aria-label="Back to Level Hub">
+          ← Hub
+        </a>
+        <div class="hud-badge">
+          <span id="hud-eyebrow" class="hud-eyebrow">Level 10 · Phase 4</span>
+          <span id="hud-title" class="hud-title">The Last Thermal Passage</span>
+        </div>
+        <div class="hud-shards" title="Sun-Glaze Shards collected">
+          <svg class="icon-shard" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2L19 9.5L12 22L5 9.5Z" />
+            <path class="shard-inner" d="M12 5.5L15.6 9.5L12 17L8.4 9.5Z" />
+          </svg>
+          <span id="shard-count">0</span>
+          <span class="hud-divider">/</span>
+          <span id="shard-total">10</span>
+        </div>
+        <div id="hud-seals" class="hud-seals" title="Control System Lit">
+          <span class="therm-badge" aria-hidden="true">CTRL</span>
+          <span id="seal-count">0</span>
+          <span class="hud-divider">/</span>
+          <span id="seal-total">1</span>
+        </div>
+        <div id="hud-collector" class="hud-collector" title="Control Collector Charge">
+          <span class="hud-collector-label">Control</span>
+          <div class="hud-collector-track">
+            <div id="hud-collector-fill" class="hud-collector-fill"></div>
+          </div>
+          <span id="hud-collector-pct" class="hud-collector-pct">0%</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-progress-wrap" title="Passage progress">
+          <span id="hud-progress-label" class="hud-progress-label">To Control System</span>
+          <div class="hud-progress-track">
+            <div id="hud-progress-fill" class="hud-progress-fill"></div>
+            <div id="hud-progress-marker" class="hud-progress-marker"></div>
+          </div>
+        </div>
+        <nav class="phase-tabs" aria-label="Level 10 Phases">
+          <a class="phase-tab" href="level10_phase1.html?autoplay=1" title="Level 10 Phase 1">L10·P1</a>
+          <a class="phase-tab" href="level10_phase2.html?autoplay=1" title="Level 10 Phase 2">L10·P2</a>
+          <a class="phase-tab" href="level10_phase3.html?autoplay=1" title="Level 10 Phase 3">L10·P3</a>
+          <a class="phase-tab active" href="level10_phase4.html?autoplay=1" title="Level 10 Phase 4">L10·P4</a>
+        </nav>
+        <button id="btn-audio" class="icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9h4l5-4v14l-5-4H4V9zm12.5-1.5a6 6 0 010 9m2.8-11.8a10 10 0 010 14.6" />
+          </svg>
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9h4l5-4v14l-5-4H4V9zm12 1l5 5m0-5l-5 5" />
+          </svg>
+        </button>
+        <button id="btn-restart" class="icon-btn" type="button" title="Restart Phase (R)" aria-label="Restart Phase">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 12a8 8 0 111.7 5M4 12V6m0 6h6" />
+          </svg>
+        </button>
+        <button id="btn-controls" class="icon-btn" type="button" title="Controls (?)" aria-label="Show Controls">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9.2 9a3 3 0 115.6 1.5c-.8 1-2.3 1.4-2.3 3m0 3.5h.01" />
+            <circle cx="12" cy="12" r="9" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Contextual Prompt & Mirror Dial -->
+    <div id="prompt-pill" class="prompt-pill hidden" aria-live="polite">
+      <span id="prompt-key" class="key-cap">E</span>
+      <span id="prompt-text">Inspect</span>
+    </div>
+
+    <div id="mirror-dial" class="mirror-dial hidden" aria-live="polite">
+      <div class="mirror-dial-row">
+        <span class="mirror-dial-label">Control Mirror</span>
+        <span id="mirror-angle-readout" class="mirror-dial-angle">0°</span>
+      </div>
+      <div class="mirror-dial-hints">
+        <span><kbd>A</kbd><kbd>D</kbd> Rotate</span>
+        <span>or Drag</span>
+        <span><kbd>E</kbd> Release</span>
+      </div>
+    </div>
+
+    <!-- Intro Overlay -->
+    <section id="title-overlay" class="overlay title-overlay">
+      <div class="title-card phase-card-theme">
+        <div class="ornament-line">
+          <span></span>
+          <svg class="sun-emblem" viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="6" />
+            <path d="M18 3v6M18 27v6M3 18h6M27 18h6M7.4 7.4l4.2 4.2M24.4 24.4l4.2 4.2M28.6 7.4l-4.2 4.2M11.6 24.4l-4.2 4.2" />
+          </svg>
+          <span></span>
+        </div>
+        <p class="title-kicker">Level 10 · The Grand Sunlit Kiln · Final Level</p>
+        <h1 class="game-title">The Last Thermal Passage</h1>
+        <p class="phase-subtitle">Phase 4 — To the Central Sunlight Control System</p>
+        <p class="title-desc">
+          Brave the final thermal crack passage—timing pulsing vents, leaping across unstable clay stepping stones, and building a polarity chasm bridge to awaken the Central Sunlight Control System!
+        </p>
+        <div class="title-actions">
+          <a class="btn-secondary" href="index.html">← All Levels</a>
+          <button id="btn-start" class="btn-primary" type="button">Brave the Passage</button>
+        </div>
+        <div class="controls-strip" aria-label="Controls">
+          <span><kbd>E</kbd> Block / Mirror</span>
+          <span><kbd>A/D</kbd> Move / Rotate</span>
+          <span><kbd>Space</kbd> Jump</span>
+          <span><kbd>R</kbd> Reset</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- In-World Lore Inspection Overlay -->
+    <section id="inspect-overlay" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="inspect-title">
+      <div class="ceramic-panel">
+        <p id="inspect-tag" class="panel-eyebrow">Thermal Passage</p>
+        <h2 id="inspect-title" class="panel-title">Through the Final Heat</h2>
+        <p id="inspect-body" class="panel-body"></p>
+        <div class="panel-actions">
+          <button id="btn-close-inspect" class="btn-secondary" type="button">Continue <kbd>E</kbd></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls Reference Overlay -->
+    <section id="controls-overlay" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="controls-title">
+      <div class="ceramic-panel">
+        <p class="panel-eyebrow">Level 10 · Phase 4 Guide</p>
+        <h2 id="controls-title" class="panel-title">Controls</h2>
+        <ul class="controls-list">
+          <li><strong>Move / Push</strong><span><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd></span></li>
+          <li><strong>Jump</strong><span><kbd>Space</kbd> / <kbd>W</kbd> / <kbd>↑</kbd></span></li>
+          <li><strong>Carry Block / Mirror</strong><span><kbd>E</kbd></span></li>
+          <li><strong>Restart Phase</strong><span><kbd>R</kbd></span></li>
+          <li><strong>Toggle Audio</strong><span><kbd>M</kbd></span></li>
+        </ul>
+        <p class="panel-tip">Bridge Chasm 1 with Blue (−), then align Control Mirror 1 (+36°) → Control Mirror 2 (-27°).</p>
+        <div class="panel-actions">
+          <button id="btn-close-controls" class="btn-secondary" type="button">Resume</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phase Complete Overlay -->
+    <section id="complete-overlay" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="complete-title">
+      <div class="ceramic-panel complete-panel phase-card-theme">
+        <div class="ornament-line small">
+          <span></span>
+          <svg class="sun-emblem" viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="6" />
+            <path d="M18 3v6M18 27v6M3 18h6M27 18h6M7.4 7.4l4.2 4.2M24.4 24.4l4.2 4.2M28.6 7.4l-4.2 4.2M11.6 24.4l-4.2 4.2" />
+          </svg>
+          <span></span>
+        </div>
+        <p id="complete-eyebrow" class="panel-eyebrow">Level 10 · Phase 4 Complete</p>
+        <h2 id="complete-title" class="panel-title">Control System Reached</h2>
+        <p id="complete-body" class="panel-body">
+          You cleared the Last Thermal Passage and awakened the Central Sunlight Control System!
+        </p>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-value" id="stat-shards">0 / 10</span>
+            <span class="stat-label">Sun-Glaze Shards</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value" id="stat-time">0:00</span>
+            <span class="stat-label">Time</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value" id="stat-third">1 / 1</span>
+            <span class="stat-label">Bridge Built</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value" id="stat-fourth">1 / 1</span>
+            <span class="stat-label">Control Lit</span>
+          </div>
+        </div>
+        <div class="panel-actions">
+          <button id="btn-keep-exploring" class="btn-secondary" type="button">Keep Exploring</button>
+          <button id="btn-replay" class="btn-secondary" type="button">Replay Phase</button>
+          <button id="btn-next-phase" class="btn-primary" type="button">Return to Hub</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Touch Controls -->
+    <div id="touch-controls" class="touch-controls hidden" aria-hidden="true">
+      <div class="touch-group">
+        <button id="touch-left" class="touch-btn" type="button" aria-label="Move Left">◀</button>
+        <button id="touch-right" class="touch-btn" type="button" aria-label="Move Right">▶</button>
+      </div>
+      <div class="touch-group">
+        <button id="touch-interact" class="touch-btn touch-secondary hidden" type="button" aria-label="Interact">E</button>
+        <button id="touch-jump" class="touch-btn touch-jump" type="button" aria-label="Jump">▲</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="src/audio.js"></script>
+  <script src="src/level10_phase4.js"></script>
+  <script src="src/renderer.js"></script>
+  <script src="src/game.js"></script>
+  <script src="src/phase-shell.js"></script>
+  <script src="level10_phase4.js"></script>
+</body>
+</html>
