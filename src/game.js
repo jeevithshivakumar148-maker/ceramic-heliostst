@@ -1143,22 +1143,13 @@
         }
       }
 
-      // Slide open linked sanctuary shutter door (supports single trigger OR requiresAllIds array!)
+      // Slide open linked sanctuary shutter door (supports single trigger, requiresAllIds, & requiresAllSockets!)
       if (r.opensDoorId && this.level.doors) {
         const door = this.level.doors.find((d) => d.id === r.opensDoorId);
-        if (door && !door.open) {
-          let canOpen = true;
-          if (Array.isArray(door.requiresAllIds) && door.requiresAllIds.length > 0) {
-            canOpen = door.requiresAllIds.every((id) => {
-              const target = (this.level.receptors || []).find((x) => x.id === id);
-              return Boolean(target && target.active);
-            });
-          }
-          if (canOpen) {
-            door.open = true;
-            this.kilnAwakened = true;
-            this.audio.playDoorOpen();
-          }
+        if (door && !door.open && this._doorRequirementsMet(door)) {
+          door.open = true;
+          this.kilnAwakened = true;
+          this.audio.playDoorOpen();
         }
       }
 
@@ -1395,19 +1386,13 @@
                 }
               }
 
-              // Open doors waiting for all designated sockets to be filled!
+              // Open doors waiting for all designated sockets (and any required collectors!)
               if (this.level.doors) {
                 for (const door of this.level.doors) {
-                  if (!door.open && Array.isArray(door.requiresAllSockets) && door.requiresAllSockets.length > 0) {
-                    const allFilled = door.requiresAllSockets.every((sid) => {
-                      const st = sockets.find((s) => s.id === sid);
-                      return Boolean(st && st.lockedBlockId);
-                    });
-                    if (allFilled) {
-                      door.open = true;
-                      this.kilnAwakened = true;
-                      this.audio.playDoorOpen();
-                    }
+                  if (!door.open && this._doorRequirementsMet(door)) {
+                    door.open = true;
+                    this.kilnAwakened = true;
+                    this.audio.playDoorOpen();
                   }
                 }
               }
@@ -1753,6 +1738,27 @@
         collectorCharge,
         progress,
       });
+    }
+
+    _doorRequirementsMet(door) {
+      const hasIds = Array.isArray(door.requiresAllIds) && door.requiresAllIds.length > 0;
+      const hasSockets = Array.isArray(door.requiresAllSockets) && door.requiresAllSockets.length > 0;
+      if (!hasIds && !hasSockets) return true;
+      if (hasIds) {
+        const allIds = door.requiresAllIds.every((id) => {
+          const target = (this.level.receptors || []).find((x) => x.id === id);
+          return Boolean(target && target.active);
+        });
+        if (!allIds) return false;
+      }
+      if (hasSockets) {
+        const allSocks = door.requiresAllSockets.every((sid) => {
+          const st = (this.level.bridgeSockets || []).find((s) => s.id === sid);
+          return Boolean(st && st.lockedBlockId);
+        });
+        if (!allSocks) return false;
+      }
+      return true;
     }
 
     _overlap(ax, ay, aw, ah, bx, by, bw, bh) {

@@ -1,0 +1,75 @@
+/* Level 3 · Phase 6 — The Polarity Chamber (Prism Gold, Crimson & Cobalt Finale Theme) */
+.l3-phase-6 {
+  --phase-accent: #f3c654;
+  --phase-red: #e45c4b;
+  --phase-blue: #4c9be8;
+  --phase-gold: #ffe496;
+  --phase-glow: rgba(243, 198, 84, 0.42);
+  --phase-hud-bg: rgba(20, 16, 26, 0.84);
+}
+
+.l3-phase-6 .hud-badge,
+.l3-phase-6 .hud-shards,
+.l3-phase-6 .hud-seals,
+.l3-phase-6 .hud-collector,
+.l3-phase-6 .hud-progress-wrap,
+.l3-phase-6 .phase-tabs,
+.l3-phase-6 .icon-btn,
+.l3-phase-6 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 52%, transparent);
+}
+
+.l3-phase-6 .pair-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, var(--phase-red) 0%, var(--phase-blue) 100%);
+  color: #fffaf4;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l3-phase-6 .hud-eyebrow,
+.l3-phase-6 .title-kicker,
+.l3-phase-6 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l3-phase-6 .phase-card-theme {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(228, 92, 75, 0.16), transparent 44%),
+    radial-gradient(circle at 88% 82%, rgba(76, 155, 232, 0.16), transparent 44%),
+    linear-gradient(180deg, rgba(32, 24, 34, 0.95), rgba(14, 12, 18, 0.97));
+  border-color: color-mix(in srgb, var(--phase-accent) 62%, transparent);
+  box-shadow: 0 24px 68px rgba(4, 3, 8, 0.78), 0 0 50px var(--phase-glow), inset 0 1px 0 rgba(255, 240, 198, 0.2);
+}
+
+.l3-phase-6 .btn-primary,
+.l3-phase-6 .phase-tab.active {
+  background: linear-gradient(180deg, #f3c654, #a86214);
+  border-color: rgba(255, 244, 204, 0.65);
+  color: #201408;
+  box-shadow: 0 8px 26px rgba(243, 198, 84, 0.42);
+}
+
+.l3-phase-6 .btn-primary:hover {
+  background: linear-gradient(180deg, #ffd66e, #be741e);
+}
+
+.l3-phase-6 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-red), var(--phase-gold), var(--phase-blue));
+}
+
+.l3-phase-6 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l3-phase-6 .mirror-dial {
+  border-color: rgba(243, 198, 84, 0.7);
+  box-shadow: 0 12px 32px rgba(4, 3, 8, 0.6), 0 0 26px rgba(243, 198, 84, 0.26);
+}
