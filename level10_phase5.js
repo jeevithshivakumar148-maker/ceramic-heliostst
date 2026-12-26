@@ -3,12 +3,12 @@
   window.CH.bootPhasePage({
     phase: 5,
     name: 'Level 10 Phase 5 — The Ultimate Sunlight Assembly',
-    nextPage: 'index.html',
+    nextPage: 'level10_phase6.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel10Phase5();
     },
     onNavigate: function (targetPhase) {
-      if (targetPhase >= 1 && targetPhase <= 5) {
+      if (targetPhase >= 1 && targetPhase <= 6) {
         window.location.href = `level10_phase${targetPhase}.html?autoplay=1`;
       } else {
         window.location.href = 'index.html';
