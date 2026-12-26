@@ -3,7 +3,7 @@
   window.CH.bootPhasePage({
     phase: 6,
     name: 'Level 6 Phase 6 — The Twin Kiln System',
-    nextPage: 'index.html',
+    nextPage: 'level7_phase1.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel6Phase6();
     },

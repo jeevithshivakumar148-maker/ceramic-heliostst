@@ -1,0 +1,71 @@
+/* Level 7 · Phase 1 — Three-Mirror Assembly (Platinum-Bronze & Solar Cyan Theme) */
+.l7-phase-1 {
+  --phase-accent: #52c4e8;
+  --phase-accent-deep: #226688;
+  --phase-sky: #8adbf5;
+  --phase-gold: #f7d982;
+  --phase-glow: rgba(82, 196, 232, 0.42);
+  --phase-hud-bg: rgba(16, 24, 32, 0.85);
+}
+
+.l7-phase-1 .hud-badge,
+.l7-phase-1 .hud-shards,
+.l7-phase-1 .hud-seals,
+.l7-phase-1 .hud-collector,
+.l7-phase-1 .hud-progress-wrap,
+.l7-phase-1 .phase-tabs,
+.l7-phase-1 .icon-btn,
+.l7-phase-1 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 55%, transparent);
+}
+
+.l7-phase-1 .tri-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #8adbf5, #226688);
+  color: #0c1a24;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.l7-phase-1 .hud-eyebrow,
+.l7-phase-1 .title-kicker,
+.l7-phase-1 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l7-phase-1 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(22, 34, 44, 0.94), rgba(10, 16, 22, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 60%, transparent);
+  box-shadow: 0 24px 66px rgba(4, 9, 14, 0.76), 0 0 48px var(--phase-glow), inset 0 1px 0 rgba(196, 238, 255, 0.16);
+}
+
+.l7-phase-1 .btn-primary,
+.l7-phase-1 .phase-tab.active {
+  background: linear-gradient(180deg, #52c4e8, #226688);
+  border-color: rgba(212, 246, 255, 0.6);
+  color: #f4fbff;
+  box-shadow: 0 8px 24px rgba(82, 196, 232, 0.38);
+}
+
+.l7-phase-1 .btn-primary:hover {
+  background: linear-gradient(180deg, #6bd4f5, #2b7aa0);
+}
+
+.l7-phase-1 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent-deep), var(--phase-accent), var(--phase-gold));
+}
+
+.l7-phase-1 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l7-phase-1 .mirror-dial {
+  border-color: rgba(82, 196, 232, 0.68);
+  box-shadow: 0 12px 32px rgba(4, 9, 14, 0.56), 0 0 24px rgba(82, 196, 232, 0.28);
+}
