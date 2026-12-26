@@ -1,0 +1,84 @@
+/* Level 7 · Phase 6 Finale — The Heliostat Master Test (Grand Celestial Gold & Obsidian Theme) */
+.l7-phase-6 {
+  --phase-accent: #f5c44e;
+  --phase-accent-deep: #a84222;
+  --phase-sky: #70b8f0;
+  --phase-gold: #fff2ac;
+  --phase-glow: rgba(245, 196, 78, 0.48);
+  --phase-hud-bg: rgba(20, 18, 24, 0.86);
+}
+
+.l7-phase-6 .hud-badge,
+.l7-phase-6 .hud-shards,
+.l7-phase-6 .hud-seals,
+.l7-phase-6 .hud-collector,
+.l7-phase-6 .hud-progress-wrap,
+.l7-phase-6 .phase-tabs,
+.l7-phase-6 .icon-btn,
+.l7-phase-6 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 58%, transparent);
+}
+
+.l7-phase-6 .master-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #fff2ac, #a84222);
+  color: #1f0e06;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l7-phase-6 .sun-phase-chip {
+  margin-left: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(245, 196, 78, 0.22);
+  border: 1px solid rgba(245, 196, 78, 0.5);
+  color: #fff3c4;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.l7-phase-6 .hud-eyebrow,
+.l7-phase-6 .title-kicker,
+.l7-phase-6 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l7-phase-6 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(32, 26, 36, 0.94), rgba(12, 10, 16, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 66%, transparent);
+  box-shadow: 0 24px 68px rgba(6, 4, 10, 0.8), 0 0 54px var(--phase-glow), inset 0 1px 0 rgba(255, 240, 190, 0.22);
+}
+
+.l7-phase-6 .btn-primary,
+.l7-phase-6 .phase-tab.active {
+  background: linear-gradient(180deg, #f5c44e, #a84222);
+  border-color: rgba(255, 244, 206, 0.65);
+  color: #fffaf0;
+  box-shadow: 0 8px 26px rgba(245, 196, 78, 0.42);
+}
+
+.l7-phase-6 .btn-primary:hover {
+  background: linear-gradient(180deg, #ffd266, #bd4c28);
+}
+
+.l7-phase-6 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-sky), var(--phase-accent), var(--phase-gold));
+}
+
+.l7-phase-6 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l7-phase-6 .mirror-dial {
+  border-color: rgba(245, 196, 78, 0.72);
+  box-shadow: 0 12px 32px rgba(6, 4, 10, 0.58), 0 0 26px rgba(245, 196, 78, 0.32);
+}
