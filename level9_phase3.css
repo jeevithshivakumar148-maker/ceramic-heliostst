@@ -1,0 +1,65 @@
+/* Level 9 · Phase 3 — The Bridge Architect (Emerald-Cyan Polarity Theme) */
+.l9-phase-3 {
+  --phase-accent: #42c99e;
+  --phase-accent-deep: #155c47;
+  --phase-sky: #6ad3f5;
+  --phase-gold: #ffe08a;
+  --phase-glow: rgba(66, 201, 158, 0.44);
+  --phase-hud-bg: rgba(14, 24, 24, 0.86);
+}
+
+.l9-phase-3 .hud-badge,
+.l9-phase-3 .hud-shards,
+.l9-phase-3 .hud-seals,
+.l9-phase-3 .hud-progress-wrap,
+.l9-phase-3 .phase-tabs,
+.l9-phase-3 .icon-btn,
+.l9-phase-3 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 56%, transparent);
+}
+
+.l9-phase-3 .arch-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #52a6f5, #42c99e, #ff6f4c);
+  color: #0e1818;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.l9-phase-3 .hud-eyebrow,
+.l9-phase-3 .title-kicker,
+.l9-phase-3 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l9-phase-3 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(16, 36, 34, 0.94), rgba(8, 16, 16, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 62%, transparent);
+  box-shadow: 0 24px 66px rgba(4, 14, 12, 0.78), 0 0 48px var(--phase-glow), inset 0 1px 0 rgba(196, 255, 236, 0.16);
+}
+
+.l9-phase-3 .btn-primary,
+.l9-phase-3 .phase-tab.active {
+  background: linear-gradient(180deg, #42c99e, #186b52);
+  border-color: rgba(206, 255, 238, 0.6);
+  color: #f4fffb;
+  box-shadow: 0 8px 24px rgba(66, 201, 158, 0.4);
+}
+
+.l9-phase-3 .btn-primary:hover {
+  background: linear-gradient(180deg, #57dfb3, #208264);
+}
+
+.l9-phase-3 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-sky), var(--phase-accent), var(--phase-gold));
+}
+
+.l9-phase-3 .sun-emblem {
+  stroke: var(--phase-gold);
+}

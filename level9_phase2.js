@@ -3,12 +3,12 @@
   window.CH.bootPhasePage({
     phase: 2,
     name: 'Level 9 Phase 2 — The Collector Sequence',
-    nextPage: 'index.html',
+    nextPage: 'level9_phase3.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel9Phase2();
     },
     onNavigate: function (targetPhase) {
-      if (targetPhase >= 1 && targetPhase <= 2) {
+      if (targetPhase >= 1 && targetPhase <= 3) {
         window.location.href = `level9_phase${targetPhase}.html?autoplay=1`;
       } else {
         window.location.href = 'index.html';
