@@ -3,12 +3,12 @@
   window.CH.bootPhasePage({
     phase: 1,
     name: 'Level 10 Phase 1 — Entrance to the Grand Kiln',
-    nextPage: 'index.html',
+    nextPage: 'level10_phase2.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel10Phase1();
     },
     onNavigate: function (targetPhase) {
-      if (targetPhase === 1) {
+      if (targetPhase >= 1 && targetPhase <= 2) {
         window.location.href = 'level10_phase1.html?autoplay=1';
       } else {
         window.location.href = 'index.html';
