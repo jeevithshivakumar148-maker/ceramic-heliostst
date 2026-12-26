@@ -1,0 +1,66 @@
+/* Level 8 · Phase 2 — The Broken Bridge Network (Cobalt-Crimson Polarity Theme) */
+.l8-phase-2 {
+  --phase-accent: #52a6f5;
+  --phase-accent-deep: #24579c;
+  --phase-sky: #ff6b52;
+  --phase-gold: #ffe08a;
+  --phase-glow: rgba(82, 166, 245, 0.42);
+  --phase-hud-bg: rgba(20, 18, 30, 0.86);
+}
+
+.l8-phase-2 .hud-badge,
+.l8-phase-2 .hud-shards,
+.l8-phase-2 .hud-seals,
+.l8-phase-2 .hud-progress-wrap,
+.l8-phase-2 .phase-tabs,
+.l8-phase-2 .icon-btn,
+.l8-phase-2 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 56%, transparent);
+}
+
+.l8-phase-2 .net-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #52a6f5, #ff6b52);
+  color: #fffaf2;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.l8-phase-2 .hud-eyebrow,
+.l8-phase-2 .title-kicker,
+.l8-phase-2 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l8-phase-2 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(28, 24, 42, 0.94), rgba(14, 10, 20, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 60%, transparent);
+  box-shadow: 0 24px 66px rgba(6, 5, 14, 0.78), 0 0 48px var(--phase-glow), inset 0 1px 0 rgba(196, 226, 255, 0.16);
+}
+
+.l8-phase-2 .btn-primary,
+.l8-phase-2 .phase-tab.active {
+  background: linear-gradient(180deg, #52a6f5, #24579c);
+  border-color: rgba(212, 236, 255, 0.6);
+  color: #f8fbff;
+  box-shadow: 0 8px 24px rgba(82, 166, 245, 0.38);
+}
+
+.l8-phase-2 .btn-primary:hover {
+  background: linear-gradient(180deg, #6bb8ff, #2d69b8);
+}
+
+.l8-phase-2 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent), var(--phase-sky), var(--phase-gold));
+}
+
+.l8-phase-2 .sun-emblem {
+  stroke: var(--phase-gold);
+}

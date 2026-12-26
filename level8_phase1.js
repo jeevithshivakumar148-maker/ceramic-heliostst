@@ -3,12 +3,12 @@
   window.CH.bootPhasePage({
     phase: 1,
     name: 'Level 8 Phase 1 — Connected Kiln Chambers',
-    nextPage: 'index.html',
+    nextPage: 'level8_phase2.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel8Phase1();
     },
     onNavigate: function (targetPhase) {
-      if (targetPhase === 1) {
+      if (targetPhase === 1 || targetPhase === 2) {
         window.location.href = 'level8_phase1.html?autoplay=1';
       } else {
         window.location.href = 'index.html';
