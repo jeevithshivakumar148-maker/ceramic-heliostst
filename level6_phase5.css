@@ -1,0 +1,71 @@
+/* Level 6 · Phase 5 — Dual Collector Bridge (Teal-Prism & Polarity Gold Theme) */
+.l6-phase-5 {
+  --phase-accent: #3ec7b0;
+  --phase-accent-deep: #1b6b64;
+  --phase-sky: #6adbf0;
+  --phase-gold: #ffe08a;
+  --phase-glow: rgba(62, 199, 176, 0.42);
+  --phase-hud-bg: rgba(16, 26, 28, 0.84);
+}
+
+.l6-phase-5 .hud-badge,
+.l6-phase-5 .hud-shards,
+.l6-phase-5 .hud-seals,
+.l6-phase-5 .hud-collector,
+.l6-phase-5 .hud-progress-wrap,
+.l6-phase-5 .phase-tabs,
+.l6-phase-5 .icon-btn,
+.l6-phase-5 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 55%, transparent);
+}
+
+.l6-phase-5 .bridge-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #52a6f5, #3ec7b0);
+  color: #0b1c1c;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.l6-phase-5 .hud-eyebrow,
+.l6-phase-5 .title-kicker,
+.l6-phase-5 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l6-phase-5 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(20, 36, 38, 0.94), rgba(10, 18, 20, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 60%, transparent);
+  box-shadow: 0 24px 66px rgba(4, 10, 12, 0.76), 0 0 48px var(--phase-glow), inset 0 1px 0 rgba(190, 248, 240, 0.16);
+}
+
+.l6-phase-5 .btn-primary,
+.l6-phase-5 .phase-tab.active {
+  background: linear-gradient(180deg, #3ec7b0, #1b6b64);
+  border-color: rgba(206, 252, 244, 0.6);
+  color: #f4fffd;
+  box-shadow: 0 8px 24px rgba(62, 199, 176, 0.38);
+}
+
+.l6-phase-5 .btn-primary:hover {
+  background: linear-gradient(180deg, #55dec6, #248279);
+}
+
+.l6-phase-5 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-accent-deep), var(--phase-accent), var(--phase-gold));
+}
+
+.l6-phase-5 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l6-phase-5 .mirror-dial {
+  border-color: rgba(62, 199, 176, 0.68);
+  box-shadow: 0 12px 32px rgba(4, 10, 12, 0.56), 0 0 24px rgba(62, 199, 176, 0.28);
+}
