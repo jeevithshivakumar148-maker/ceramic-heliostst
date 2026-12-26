@@ -3,7 +3,7 @@
   window.CH.bootPhasePage({
     phase: 6,
     name: 'Level 5 Phase 6 — The Thermal Kiln Escape',
-    nextPage: 'index.html',
+    nextPage: 'level6_phase1.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel5Phase6();
     },
