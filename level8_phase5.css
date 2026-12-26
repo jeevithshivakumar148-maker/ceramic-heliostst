@@ -1,0 +1,71 @@
+/* Level 8 · Phase 5 — The Combined Collector Puzzle (Crimson-Cyan Dual System Theme) */
+.l8-phase-5 {
+  --phase-accent: #e89b42;
+  --phase-accent-deep: #8f2d18;
+  --phase-sky: #52c4e8;
+  --phase-gold: #ffe08a;
+  --phase-glow: rgba(232, 155, 66, 0.44);
+  --phase-hud-bg: rgba(22, 18, 24, 0.86);
+}
+
+.l8-phase-5 .hud-badge,
+.l8-phase-5 .hud-shards,
+.l8-phase-5 .hud-seals,
+.l8-phase-5 .hud-collector,
+.l8-phase-5 .hud-progress-wrap,
+.l8-phase-5 .phase-tabs,
+.l8-phase-5 .icon-btn,
+.l8-phase-5 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 56%, transparent);
+}
+
+.l8-phase-5 .sys-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #52c4e8, #e89b42);
+  color: #141218;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.l8-phase-5 .hud-eyebrow,
+.l8-phase-5 .title-kicker,
+.l8-phase-5 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l8-phase-5 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(34, 24, 34, 0.94), rgba(14, 10, 16, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 62%, transparent);
+  box-shadow: 0 24px 66px rgba(8, 4, 10, 0.78), 0 0 48px var(--phase-glow), inset 0 1px 0 rgba(255, 224, 178, 0.16);
+}
+
+.l8-phase-5 .btn-primary,
+.l8-phase-5 .phase-tab.active {
+  background: linear-gradient(180deg, #e89b42, #8f2d18);
+  border-color: rgba(255, 232, 188, 0.6);
+  color: #fff8ed;
+  box-shadow: 0 8px 24px rgba(232, 155, 66, 0.38);
+}
+
+.l8-phase-5 .btn-primary:hover {
+  background: linear-gradient(180deg, #f8ad54, #a8371e);
+}
+
+.l8-phase-5 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-sky), var(--phase-accent), var(--phase-gold));
+}
+
+.l8-phase-5 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l8-phase-5 .mirror-dial {
+  border-color: rgba(232, 155, 66, 0.68);
+  box-shadow: 0 12px 32px rgba(8, 4, 10, 0.56), 0 0 24px rgba(232, 155, 66, 0.28);
+}
