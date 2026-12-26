@@ -8,7 +8,7 @@
       return window.CH.createLevel10Phase2();
     },
     onNavigate: function (targetPhase) {
-      if (targetPhase >= 1 && targetPhase <= 4) {
+      if (targetPhase >= 1 && targetPhase <= 5) {
         window.location.href = `level10_phase${targetPhase}.html?autoplay=1`;
       } else {
         window.location.href = 'index.html';

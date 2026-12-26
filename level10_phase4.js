@@ -3,12 +3,12 @@
   window.CH.bootPhasePage({
     phase: 4,
     name: 'Level 10 Phase 4 — The Last Thermal Passage',
-    nextPage: 'index.html',
+    nextPage: 'level10_phase5.html?autoplay=1',
     levelFactory: function () {
       return window.CH.createLevel10Phase4();
     },
     onNavigate: function (targetPhase) {
-      if (targetPhase >= 1 && targetPhase <= 4) {
+      if (targetPhase >= 1 && targetPhase <= 5) {
         window.location.href = `level10_phase${targetPhase}.html?autoplay=1`;
       } else {
         window.location.href = 'index.html';
