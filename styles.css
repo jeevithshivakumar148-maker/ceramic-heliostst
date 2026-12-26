@@ -1104,6 +1104,111 @@ a.hub-back-btn {
   cursor: not-allowed;
 }
 
+/* ---------- Minimal Attractive Welcome Badge Screen ---------- */
+.welcome-body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 50% 34%, rgba(255, 204, 102, 0.22), transparent 52%),
+    radial-gradient(circle at 50% 80%, rgba(181, 81, 44, 0.24), transparent 58%),
+    linear-gradient(180deg, #1b110d 0%, #0e0806 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-ui);
+  color: var(--parchment);
+}
+
+.welcome-screen {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.welcome-badge {
+  position: relative;
+  width: min(90vw, 440px);
+  padding: 40px 32px 36px;
+  border-radius: 26px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(44, 28, 20, 0.94), rgba(20, 12, 9, 0.97));
+  border: 1.5px solid rgba(255, 214, 128, 0.48);
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.78),
+    0 0 60px rgba(244, 186, 82, 0.26),
+    inset 0 1px 0 rgba(255, 238, 196, 0.22);
+}
+
+.welcome-badge .sun-emblem {
+  width: 38px;
+  height: 38px;
+  stroke: #ffd97d;
+  filter: drop-shadow(0 0 12px rgba(255, 217, 125, 0.55));
+}
+
+.welcome-kicker {
+  margin: 14px 0 6px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #ffd97d;
+}
+
+.welcome-title {
+  margin: 0 0 28px;
+  font-size: clamp(28px, 5vw, 38px);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  color: #fff6e3;
+  text-shadow: 0 2px 18px rgba(255, 206, 108, 0.28);
+}
+
+.welcome-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.welcome-start-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 196px;
+  height: 50px;
+  padding: 0 32px;
+  border: 1px solid rgba(255, 236, 184, 0.72);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f3b54e 0%, #c86428 100%);
+  color: #fffaf0;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow:
+    0 10px 28px rgba(200, 100, 40, 0.48),
+    0 0 22px rgba(243, 181, 78, 0.34);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.welcome-start-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow:
+    0 14px 34px rgba(200, 100, 40, 0.6),
+    0 0 28px rgba(243, 181, 78, 0.5);
+}
+
+.welcome-start-btn:active {
+  transform: translateY(0);
+}
+
 @media (max-width: 640px) {
   .hud {
     padding: 12px 12px;

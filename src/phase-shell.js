@@ -340,7 +340,7 @@
 
     const game = new window.CH.WorkshopGame(el('game-canvas'), ui, {
       initialPhase: config.phase,
-      initialMode: !unlockedNow ? 'title' : (autoPlay || currentHref === 'phase1.html' ? 'playing' : 'title'),
+      initialMode: !unlockedNow ? 'title' : (autoPlay ? 'playing' : 'title'),
       levelFactory: config.levelFactory,
       onNavigate: config.onNavigate || function (targetPhase) {
         window.location.href = `phase${targetPhase}.html?autoplay=1`;
