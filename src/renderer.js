@@ -291,16 +291,20 @@
         ctx.strokeRect(ox - 36, 114, 72, 20);
       }
 
-      // Directional bronze sun-aperture windows (Eastern Morning / Western Evening shafts!)
+      // Directional bronze sun-aperture windows (single or multiple synchronized celestial arcs!)
       if (level.movingSun) {
         const ms = level.movingSun;
+        const arcs = Array.isArray(ms.paths) ? ms.paths : [ms];
         ctx.save();
-        ctx.strokeStyle = 'rgba(247, 217, 150, 0.35)';
         ctx.lineWidth = 3;
         ctx.setLineDash([8, 8]);
-        ctx.beginPath();
-        ctx.ellipse(ms.centerX, ms.centerY, ms.radiusX, ms.radiusY, 0, ms.startAngle, ms.endAngle, true);
-        ctx.stroke();
+        for (const arc of arcs) {
+          ctx.strokeStyle = arc.arcColor || 'rgba(247, 217, 150, 0.35)';
+          ctx.beginPath();
+          const anticlockwise = arc.endAngle < arc.startAngle;
+          ctx.ellipse(arc.centerX, arc.centerY, arc.radiusX, arc.radiusY, 0, arc.startAngle, arc.endAngle, anticlockwise);
+          ctx.stroke();
+        }
         ctx.setLineDash([]);
         ctx.restore();
       }

@@ -1,0 +1,83 @@
+/* Level 4 · Phase 4 — Multiple Sun Paths (Indigo-Amber & Celestial Gold Theme) */
+.l4-phase-4 {
+  --phase-accent: #e59d5c;
+  --phase-accent-deep: #9c4c26;
+  --phase-sky: #7ea8e6;
+  --phase-gold: #ffe08a;
+  --phase-glow: rgba(229, 157, 92, 0.42);
+  --phase-hud-bg: rgba(22, 22, 34, 0.82);
+}
+
+.l4-phase-4 .hud-badge,
+.l4-phase-4 .hud-shards,
+.l4-phase-4 .hud-seals,
+.l4-phase-4 .hud-collector,
+.l4-phase-4 .hud-progress-wrap,
+.l4-phase-4 .phase-tabs,
+.l4-phase-4 .icon-btn,
+.l4-phase-4 .hub-back-btn {
+  background: var(--phase-hud-bg);
+  border-color: color-mix(in srgb, var(--phase-accent) 52%, transparent);
+}
+
+.l4-phase-4 .dual-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #ffe08a, #c76f30);
+  color: #201207;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.l4-phase-4 .sun-phase-chip {
+  margin-left: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(126, 168, 230, 0.22);
+  border: 1px solid rgba(126, 168, 230, 0.45);
+  color: #dbe9ff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.l4-phase-4 .hud-eyebrow,
+.l4-phase-4 .title-kicker,
+.l4-phase-4 .panel-eyebrow {
+  color: var(--phase-gold);
+}
+
+.l4-phase-4 .phase-card-theme {
+  background: linear-gradient(180deg, rgba(30, 28, 44, 0.94), rgba(14, 14, 24, 0.96));
+  border-color: color-mix(in srgb, var(--phase-accent) 58%, transparent);
+  box-shadow: 0 24px 66px rgba(6, 6, 12, 0.72), 0 0 46px var(--phase-glow), inset 0 1px 0 rgba(255, 228, 184, 0.16);
+}
+
+.l4-phase-4 .btn-primary,
+.l4-phase-4 .phase-tab.active {
+  background: linear-gradient(180deg, #e59d5c, #9c4c26);
+  border-color: rgba(255, 234, 200, 0.6);
+  color: #1f1108;
+  box-shadow: 0 8px 24px rgba(229, 157, 92, 0.36);
+}
+
+.l4-phase-4 .btn-primary:hover {
+  background: linear-gradient(180deg, #f3b172, #b35a30);
+}
+
+.l4-phase-4 .hud-progress-fill {
+  background: linear-gradient(90deg, var(--phase-sky), var(--phase-accent), var(--phase-gold));
+}
+
+.l4-phase-4 .sun-emblem {
+  stroke: var(--phase-gold);
+}
+
+.l4-phase-4 .mirror-dial {
+  border-color: rgba(229, 157, 92, 0.68);
+  box-shadow: 0 12px 32px rgba(6, 6, 12, 0.56), 0 0 24px rgba(229, 157, 92, 0.28);
+}
